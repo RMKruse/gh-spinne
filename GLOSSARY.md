@@ -29,8 +29,12 @@ The ticket at the start of a dependency, which must be closed first. It may belo
 _Avoid_: Prerequisite, predecessor
 
 **Frees**:
-What a ticket does for the tickets that wait for it through dependencies, directly or through others, and for its Container if it is the last open sub-ticket. It frees *at once* those that wait for nothing else, and *later* all the rest. Containers with other open sub-tickets are passed through but not counted. Tickets in a cycle, or behind one, never count.
+What a ticket does for the tickets that wait for it through dependencies, directly or through others, and for its Container if it is the last open sub-ticket. It frees *at once* those that wait for nothing else, and *later* all the rest. Containers with other open sub-tickets are passed through but not counted. Tickets in a cycle, or behind one, never count, and neither do tickets in other repositories.
 _Avoid_: Unlocks, unblocks
+
+**Step**:
+How far away a ticket is from being Ready: the length of the longest chain of open tickets in front of it, through dependencies and sub-tickets, whatever their state. A blocker in another repository, or one you cannot read, counts as one.
+_Avoid_: Level, round, depth
 
 **Text link**:
 A reference to another ticket that exists only in a ticket's text, even under a "Blocked by" heading. It never blocks.
@@ -45,6 +49,10 @@ _Avoid_: Startable, available, unblocked
 **In progress**:
 The state of an open ticket that has an assignee and no open sub-tickets.
 _Avoid_: Claimed, active
+
+**Blocked**:
+The state of an open ticket that has an open blocker, even one you cannot read, but no assignee and no open sub-tickets. A ticket in another state "has an open blocker" instead.
+_Avoid_: Waiting, stuck
 
 **Pretend closed**:
 Treating an open ticket as closed in the display only, to see what it frees. Nothing changes on GitHub.
