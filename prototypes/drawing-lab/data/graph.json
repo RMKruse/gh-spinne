@@ -1,0 +1,936 @@
+{
+ "tickets": [
+  {
+   "number": 79,
+   "title": "Minor checkpoint and acceptance for 1.1.0",
+   "state": "closed",
+   "level": null
+  },
+  {
+   "number": 106,
+   "title": "Score each fold once for prediction and details",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 108,
+   "title": "Add a logit input for Sigmoid postprocessing",
+   "state": "blocked",
+   "level": 3
+  },
+  {
+   "number": 109,
+   "title": "Define fit diagnoses for real scores in the binary core (K04)",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 110,
+   "title": "Review calibrated-explanations 1.1.x and raise its pin",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 120,
+   "title": "Fence every use of upstream internals (ADR 0003)",
+   "state": "blocked",
+   "level": 2
+  },
+  {
+   "number": 123,
+   "title": "Reconcile the planned ADRs with each other and the tooling",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 133,
+   "title": "Settle domain terms that differ between code and CONTEXT.md",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 162,
+   "title": "Umbrella: Post-1.1 roadmap items",
+   "state": "container",
+   "level": 0
+  },
+  {
+   "number": 164,
+   "title": "Keep shared test helpers in helper files only",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 166,
+   "title": "Share one subprocess helper across the tests",
+   "state": "blocked",
+   "level": 1
+  },
+  {
+   "number": 169,
+   "title": "Map: vennabers 1.2, case weights and tidymodels components",
+   "state": "container",
+   "level": 0
+  },
+  {
+   "number": 172,
+   "title": "Add a weekly test run against the development versions of tidymodels",
+   "state": "progress",
+   "level": 0
+  },
+  {
+   "number": 173,
+   "title": "Write the 1.2 spec and bring roadmap and ADRs in line with it",
+   "state": "closed",
+   "level": null
+  },
+  {
+   "number": 174,
+   "title": "Check the counterexample to Allen et al., Theorem 7, and the weighted Venn-Abers inference",
+   "state": "closed",
+   "level": null
+  },
+  {
+   "number": 175,
+   "title": "Draft the report on tune's summarised predictions with extra `.pred_` columns",
+   "state": "closed",
+   "level": null
+  },
+  {
+   "number": 176,
+   "title": "Open the v1.2.0 branch once 1.1.0 is submitted to CRAN",
+   "state": "closed",
+   "level": null
+  },
+  {
+   "number": 177,
+   "title": "Cover pairwise, tuned, Tailor and frozen workflows in the archive comparison",
+   "state": "blocked",
+   "level": 1
+  },
+  {
+   "number": 178,
+   "title": "Register case weights and survive an update within a running session",
+   "state": "blocked",
+   "level": 3
+  },
+  {
+   "number": 179,
+   "title": "Fit the Inductive binary source model with case weights",
+   "state": "blocked",
+   "level": 4
+  },
+  {
+   "number": 180,
+   "title": "Extend case weights to Cross, full models, multiclass, pairwise and regression",
+   "state": "blocked",
+   "level": 5
+  },
+  {
+   "number": 181,
+   "title": "Extend case weights to base fits under postprocessing",
+   "state": "blocked",
+   "level": 5
+  },
+  {
+   "number": 182,
+   "title": "Prototype how inner tuning carries case weights",
+   "state": "closed",
+   "level": null
+  },
+  {
+   "number": 183,
+   "title": "Support case weights together with a schema",
+   "state": "blocked",
+   "level": 5
+  },
+  {
+   "number": 184,
+   "title": "Handle case weights in model_adapter() and calibrate_workflow()",
+   "state": "blocked",
+   "level": 5
+  },
+  {
+   "number": 185,
+   "title": "Compare weighted Inductive fits with MAPIE",
+   "state": "blocked",
+   "level": 5
+  },
+  {
+   "number": 186,
+   "title": "Add adjust_venn_abers_probability() for tailor",
+   "state": "blocked",
+   "level": 3
+  },
+  {
+   "number": 187,
+   "title": "Add adjust_venn_abers_numeric() for tailor",
+   "state": "blocked",
+   "level": 4
+  },
+  {
+   "number": 188,
+   "title": "Add cal_estimate_venn_abers() for probably",
+   "state": "blocked",
+   "level": 5
+  },
+  {
+   "number": 189,
+   "title": "Test 1.2 with workflowsets, racing and a real XGBoost model",
+   "state": "blocked",
+   "level": 6
+  },
+  {
+   "number": 190,
+   "title": "Document case weights and the tidymodels components",
+   "state": "blocked",
+   "level": 8
+  },
+  {
+   "number": 191,
+   "title": "Minor checkpoint and acceptance for 1.2.0",
+   "state": "blocked",
+   "level": 9
+  },
+  {
+   "number": 198,
+   "title": "Keep unselected columns of prepared resamples out of the inner search",
+   "state": "ready",
+   "level": 0
+  },
+  {
+   "number": 199,
+   "title": "Carry case weights through the Grid and Bayes searches of shared models",
+   "state": "blocked",
+   "level": 6
+  },
+  {
+   "number": 200,
+   "title": "Carry case weights through the pairwise searches and their fit cache",
+   "state": "blocked",
+   "level": 7
+  }
+ ],
+ "flow": [
+  [
+   106,
+   179
+  ],
+  [
+   106,
+   191
+  ],
+  [
+   108,
+   181
+  ],
+  [
+   108,
+   191
+  ],
+  [
+   110,
+   191
+  ],
+  [
+   120,
+   108
+  ],
+  [
+   120,
+   178
+  ],
+  [
+   120,
+   186
+  ],
+  [
+   120,
+   191
+  ],
+  [
+   123,
+   177
+  ],
+  [
+   123,
+   191
+  ],
+  [
+   133,
+   191
+  ],
+  [
+   164,
+   166
+  ],
+  [
+   164,
+   178
+  ],
+  [
+   164,
+   186
+  ],
+  [
+   164,
+   191
+  ],
+  [
+   166,
+   191
+  ],
+  [
+   172,
+   191
+  ],
+  [
+   177,
+   120
+  ],
+  [
+   177,
+   191
+  ],
+  [
+   178,
+   179
+  ],
+  [
+   179,
+   180
+  ],
+  [
+   179,
+   181
+  ],
+  [
+   179,
+   183
+  ],
+  [
+   179,
+   184
+  ],
+  [
+   179,
+   185
+  ],
+  [
+   180,
+   189
+  ],
+  [
+   180,
+   190
+  ],
+  [
+   180,
+   199
+  ],
+  [
+   181,
+   190
+  ],
+  [
+   181,
+   199
+  ],
+  [
+   183,
+   190
+  ],
+  [
+   184,
+   190
+  ],
+  [
+   185,
+   191
+  ],
+  [
+   186,
+   187
+  ],
+  [
+   186,
+   188
+  ],
+  [
+   187,
+   188
+  ],
+  [
+   188,
+   189
+  ],
+  [
+   188,
+   190
+  ],
+  [
+   189,
+   190
+  ],
+  [
+   190,
+   191
+  ],
+  [
+   198,
+   199
+  ],
+  [
+   199,
+   190
+  ],
+  [
+   199,
+   191
+  ],
+  [
+   199,
+   200
+  ],
+  [
+   200,
+   190
+  ],
+  [
+   200,
+   191
+  ]
+ ],
+ "reduced": [
+  [
+   106,
+   179
+  ],
+  [
+   108,
+   181
+  ],
+  [
+   110,
+   191
+  ],
+  [
+   120,
+   108
+  ],
+  [
+   120,
+   178
+  ],
+  [
+   120,
+   186
+  ],
+  [
+   123,
+   177
+  ],
+  [
+   133,
+   191
+  ],
+  [
+   164,
+   166
+  ],
+  [
+   164,
+   178
+  ],
+  [
+   164,
+   186
+  ],
+  [
+   166,
+   191
+  ],
+  [
+   172,
+   191
+  ],
+  [
+   177,
+   120
+  ],
+  [
+   178,
+   179
+  ],
+  [
+   179,
+   180
+  ],
+  [
+   179,
+   181
+  ],
+  [
+   179,
+   183
+  ],
+  [
+   179,
+   184
+  ],
+  [
+   179,
+   185
+  ],
+  [
+   180,
+   189
+  ],
+  [
+   180,
+   199
+  ],
+  [
+   181,
+   199
+  ],
+  [
+   183,
+   190
+  ],
+  [
+   184,
+   190
+  ],
+  [
+   185,
+   191
+  ],
+  [
+   186,
+   187
+  ],
+  [
+   187,
+   188
+  ],
+  [
+   188,
+   189
+  ],
+  [
+   189,
+   190
+  ],
+  [
+   190,
+   191
+  ],
+  [
+   198,
+   199
+  ],
+  [
+   199,
+   200
+  ],
+  [
+   200,
+   190
+  ]
+ ],
+ "deps": [
+  [
+   79,
+   110
+  ],
+  [
+   79,
+   191
+  ],
+  [
+   106,
+   179
+  ],
+  [
+   106,
+   191
+  ],
+  [
+   108,
+   181
+  ],
+  [
+   108,
+   191
+  ],
+  [
+   110,
+   191
+  ],
+  [
+   120,
+   108
+  ],
+  [
+   120,
+   178
+  ],
+  [
+   120,
+   186
+  ],
+  [
+   120,
+   191
+  ],
+  [
+   123,
+   177
+  ],
+  [
+   123,
+   191
+  ],
+  [
+   133,
+   191
+  ],
+  [
+   164,
+   166
+  ],
+  [
+   164,
+   178
+  ],
+  [
+   164,
+   186
+  ],
+  [
+   164,
+   191
+  ],
+  [
+   166,
+   191
+  ],
+  [
+   172,
+   191
+  ],
+  [
+   173,
+   178
+  ],
+  [
+   173,
+   186
+  ],
+  [
+   176,
+   106
+  ],
+  [
+   176,
+   123
+  ],
+  [
+   176,
+   133
+  ],
+  [
+   176,
+   164
+  ],
+  [
+   176,
+   177
+  ],
+  [
+   177,
+   120
+  ],
+  [
+   177,
+   191
+  ],
+  [
+   178,
+   179
+  ],
+  [
+   179,
+   180
+  ],
+  [
+   179,
+   181
+  ],
+  [
+   179,
+   183
+  ],
+  [
+   179,
+   184
+  ],
+  [
+   179,
+   185
+  ],
+  [
+   180,
+   189
+  ],
+  [
+   180,
+   190
+  ],
+  [
+   180,
+   199
+  ],
+  [
+   181,
+   190
+  ],
+  [
+   181,
+   199
+  ],
+  [
+   182,
+   191
+  ],
+  [
+   183,
+   190
+  ],
+  [
+   184,
+   190
+  ],
+  [
+   185,
+   191
+  ],
+  [
+   186,
+   187
+  ],
+  [
+   186,
+   188
+  ],
+  [
+   187,
+   188
+  ],
+  [
+   188,
+   189
+  ],
+  [
+   188,
+   190
+  ],
+  [
+   189,
+   190
+  ],
+  [
+   190,
+   191
+  ],
+  [
+   198,
+   199
+  ],
+  [
+   199,
+   190
+  ],
+  [
+   199,
+   191
+  ],
+  [
+   199,
+   200
+  ],
+  [
+   200,
+   190
+  ],
+  [
+   200,
+   191
+  ]
+ ],
+ "subs": [
+  [
+   79,
+   198
+  ],
+  [
+   162,
+   109
+  ],
+  [
+   169,
+   106
+  ],
+  [
+   169,
+   108
+  ],
+  [
+   169,
+   110
+  ],
+  [
+   169,
+   120
+  ],
+  [
+   169,
+   123
+  ],
+  [
+   169,
+   133
+  ],
+  [
+   169,
+   164
+  ],
+  [
+   169,
+   166
+  ],
+  [
+   169,
+   172
+  ],
+  [
+   169,
+   173
+  ],
+  [
+   169,
+   174
+  ],
+  [
+   169,
+   175
+  ],
+  [
+   169,
+   176
+  ],
+  [
+   169,
+   177
+  ],
+  [
+   169,
+   178
+  ],
+  [
+   169,
+   179
+  ],
+  [
+   169,
+   180
+  ],
+  [
+   169,
+   181
+  ],
+  [
+   169,
+   182
+  ],
+  [
+   169,
+   183
+  ],
+  [
+   169,
+   184
+  ],
+  [
+   169,
+   185
+  ],
+  [
+   169,
+   186
+  ],
+  [
+   169,
+   187
+  ],
+  [
+   169,
+   188
+  ],
+  [
+   169,
+   189
+  ],
+  [
+   169,
+   190
+  ],
+  [
+   169,
+   191
+  ],
+  [
+   169,
+   199
+  ],
+  [
+   169,
+   200
+  ]
+ ],
+ "text": [
+  [
+   106,
+   162
+  ],
+  [
+   108,
+   162
+  ],
+  [
+   123,
+   162
+  ],
+  [
+   162,
+   169
+  ],
+  [
+   169,
+   109
+  ],
+  [
+   169,
+   198
+  ],
+  [
+   199,
+   182
+  ],
+  [
+   200,
+   182
+  ]
+ ]
+}

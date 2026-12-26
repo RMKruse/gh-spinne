@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["common","try-ascii-dag","try-orthodag","try-rataflow","try-tui-nodes","try-ascii-petgraph","own","try-renderdag"]
+[profile.dev]
+opt-level = 1
+debug = false
