@@ -1,0 +1,20 @@
+# Stops at a licence that is not allowed in about.toml, and if NOTICES.txt is out of date.
+name: Licences
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  licences:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --no-self-update
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo fetch --locked
+      - run: cargo about generate --frozen about.hbs -o NOTICES.txt
+      - name: Compare with the list in the repository
+        run: git diff --exit-code NOTICES.txt

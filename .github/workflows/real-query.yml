@@ -1,0 +1,39 @@
+# Asks GitHub itself, because a change there breaks the tool without a change here. GitHub
+# switches the weekly run off after 60 days without activity in the repository.
+name: Real query
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  query:
+    strategy:
+      fail-fast: false
+      matrix:
+        gh: ["2.46.0", current]
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --no-self-update
+      - name: Get the oldest gh that is supported
+        if: matrix.gh != 'current'
+        env:
+          VERSION: ${{ matrix.gh }}
+        run: |
+          name="gh_${VERSION}_linux_amd64"
+          gh release download "v$VERSION" --repo cli/cli --pattern "$name.tar.gz" --dir "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          echo "GH_PATH=$RUNNER_TEMP/$name/bin/gh" >> "$GITHUB_ENV"
+      - run: '"${GH_PATH:-gh}" --version'
+      - run: cargo test --locked real_query -- --ignored
