@@ -46,6 +46,10 @@ _Avoid_: Startable, available, unblocked
 The state of an open ticket that has an assignee and no open sub-tickets.
 _Avoid_: Claimed, active
 
+**Pretend closed**:
+Treating an open ticket as closed in the display only, to see what it frees. Nothing changes on GitHub.
+_Avoid_: Simulate, preview, what-if
+
 ### Contradictions
 
 **Cycle**:
