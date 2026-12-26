@@ -65,3 +65,7 @@ _Avoid_: Timeline, roadmap, graph
 **Web**:
 The view that puts one chosen ticket in the centre with its linked tickets around it.
 _Avoid_: Network, graph, spider view
+
+**Limit**:
+Labels, a milestone or both that a ticket itself must have to be listed in the Flow. It never changes what a ticket frees.
+_Avoid_: Filter, scope, narrowing
