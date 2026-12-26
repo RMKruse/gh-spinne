@@ -1,9 +1,12 @@
 # CLAUDE.md
 
 `gh-spinne` is a `gh` extension, written in Rust with Ratatui, that shows a
-repository's GitHub tickets in the terminal. The project is in planning: the open
-`wayfinder:map` issue holds the destination, the decisions so far and what is
-still unclear. Read it before proposing or building anything.
+repository's GitHub tickets in the terminal. Issue #17 is the specification of
+version 1, with links to the reasons. Read the part that concerns you before
+proposing or building anything.
+
+`cargo test` runs all checks. `docs/release.md` says how to accept changed
+pictures, renew `NOTICES.txt` and release.
 
 Code, documentation, tickets and the interface are in English.
 
