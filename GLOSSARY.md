@@ -28,6 +28,10 @@ _Avoid_: Relation, edge
 The ticket at the start of a dependency, which must be closed first.
 _Avoid_: Prerequisite, predecessor
 
+**Frees**:
+What a ticket does for the tickets that wait for it through dependencies, directly or through others. It frees *at once* those with no other open blocker, and *later* all the rest. Containers in between are passed through but not counted.
+_Avoid_: Unlocks, unblocks
+
 **Text link**:
 A reference to another ticket that exists only in a ticket's text, even under a "Blocked by" heading. It never blocks.
 _Avoid_: Soft dependency, mention
