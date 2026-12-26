@@ -1,0 +1,525 @@
+[
+  {
+    "number": 119,
+    "title": "residuals() on InteractionBasis models",
+    "url": "https://github.com/RMKruse/mltpy/issues/119",
+    "createdAt": "2026-05-25T02:41:24Z",
+    "assignees": [],
+    "labels": [
+      "documentation",
+      "enhancement",
+      "statistics",
+      "validation",
+      "wayfinder:task"
+    ],
+    "milestone": "v0.7.0 - Interaction model inference and diagnostics",
+    "parent": {
+      "number": 122,
+      "title": "Map: residuals() & confband() on InteractionBasis models",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 320,
+        "title": "Add the interaction adapter to the fitted-transformation module",
+        "state": "CLOSED"
+      },
+      {
+        "number": 127,
+        "title": "Should the analytical interaction Hessian, residuals() and confband() cover scaled interaction models?",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [
+      127
+    ],
+    "body": "## Question\n\nCan `residuals()` return all three residual types on `InteractionBasis` models (exact data) instead of raising `NotImplementedError`?\n\n## Scope\n\nEach type depends only on `h_i = design·θ`:\n\n- **`score`** — score w.r.t. an artificial intercept added to `h`: `ψ(h_i) = d log f(h_i)/dh`. Same formula as the shift path; sign matches R `mlt::residuals`; sums to zero at the MLE up to optimiser tolerance.\n- **`cox-snell`** — `r_i = −log S(h_i)`, evaluated at the observation.\n- **`deviance`** — derived from the Cox-Snell residual.\n\nPrefer widening the existing intercept-score routine to accept the interaction basis over duplicating the formula in the model layer. Scaled fits are covered ([Should the analytical interaction Hessian, residuals() and confband() cover scaled interaction models?](https://github.com/RMKruse/mltpy/issues/127)): `h_i = g_i·f_i` (+ offset) feeds the same formu"
+  },
+  {
+    "number": 121,
+    "title": "confband() on InteractionBasis models",
+    "url": "https://github.com/RMKruse/mltpy/issues/121",
+    "createdAt": "2026-05-25T02:41:47Z",
+    "assignees": [],
+    "labels": [
+      "documentation",
+      "enhancement",
+      "statistics",
+      "validation",
+      "wayfinder:task"
+    ],
+    "milestone": "v0.7.0 - Interaction model inference and diagnostics",
+    "parent": {
+      "number": 122,
+      "title": "Map: residuals() & confband() on InteractionBasis models",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 320,
+        "title": "Add the interaction adapter to the fitted-transformation module",
+        "state": "CLOSED"
+      },
+      {
+        "number": 127,
+        "title": "Should the analytical interaction Hessian, residuals() and confband() cover scaled interaction models?",
+        "state": "CLOSED"
+      },
+      {
+        "number": 120,
+        "title": "Extract shared _confband_eta_jac helper (refactor)",
+        "state": "CLOSED"
+      },
+      {
+        "number": 118,
+        "title": "Analytical Hessian for the InteractionBasis exact-data path",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nCan `confband()` produce pointwise Wald bands for `InteractionBasis` models across all five `what` modes (`trafo`, `distribution`, `survivor`, `density`, `hazard`)?\n\n## Scope\n\nReplace the `NotImplementedError` with an interaction branch: require a single covariate profile `X`, broadcast it across `y_grid`, get `design` / `d_design` from `InteractionBasis.evaluate_with_derivative`, compute `h` and `h'`, and feed them to the shared `eta` / Jacobian helper. The variance uses the inverse of the analytical interaction Hessian. Scaled fits are covered ([Should the analytical interaction Hessian, residuals() and confband() cover scaled interaction models?](https://github.com/RMKruse/mltpy/issues/127)): the Jacobian gains the γ columns and `X_scale` is required, exactly as on the shift path. R is no reference for scaled bands: R `confband()` refuses `stram` models and R `predict()` "
+  },
+  {
+    "number": 122,
+    "title": "Map: residuals() & confband() on InteractionBasis models",
+    "url": "https://github.com/RMKruse/mltpy/issues/122",
+    "createdAt": "2026-05-25T02:42:42Z",
+    "assignees": [],
+    "labels": [
+      "enhancement",
+      "statistics",
+      "wayfinder:map"
+    ],
+    "milestone": "v0.7.0 - Interaction model inference and diagnostics",
+    "parent": null,
+    "subs": {
+      "total": 5,
+      "completed": 3
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Destination\n\n`residuals()` (score, cox-snell, deviance) and `confband()` (all five `what` modes) work on `InteractionBasis` models, scaled and unscaled, validated against R where R is a reference; the interaction Hessian is analytical in production; ADR 0001's out-of-scope list and the CLAUDE.md docs are updated.\n\n## Notes\n\n- **Execution is carried into this map** (overrides wayfinder's plan-only default): AFK `wayfinder:task` slices; design questions become `grilling` tickets.\n- Both methods depend only on quantities the interaction API already exposes: `h = design·θ`, `h' = d_design·θ`, `∂h/∂θ = design`, `∂h'/∂θ = d_design`, with `design = a(y)⊗b(x)`, `d_design = a'(y)⊗b(x)`. The path is exact-data-only, so no censoring dispatch is needed.\n- **Planned up front:** (1) the delta-method variance + back-transform tail of `confband()` is basis-independent → extract it into one shared hel"
+  },
+  {
+    "number": 128,
+    "title": "Map: Multivariate transformation models (mmlt)",
+    "url": "https://github.com/RMKruse/mltpy/issues/128",
+    "createdAt": "2026-10-30T23:30:22Z",
+    "assignees": [],
+    "labels": [
+      "enhancement",
+      "statistics",
+      "wayfinder:map"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": null,
+    "subs": {
+      "total": 9,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Destination\n\nA decided specification for multivariate conditional transformation models in mltpy — public surface, dependence parameterisation, estimation strategy, censoring support and the R `mmlt` validation route — recorded as an ADR and ready to hand to `/to-tickets`.\n\n## Notes\n\n- **Planning map:** tickets resolve decisions; implementation is handed off once the destination is reached (no execution carried into this map).\n- **Domain:** Klein, Hothorn, Barbanti & Kneib (2022), *Multivariate conditional transformation models*, Scand. J. Stat., doi:10.1111/sjos.12501. R `mmlt` is ground truth (CLAUDE.md, principle 2).\n- **Standing constraints (CLAUDE.md):** numpy/scipy only; log-space likelihoods; analytical gradients in production; R parity at `rtol=1e-6, atol=1e-10` unless a decision documents otherwise.\n- **Skills:** `grilling` + `domain-modeling` for every grilling ticket; `rese"
+  },
+  {
+    "number": 129,
+    "title": "How does R mmlt parameterise and estimate multivariate transformation models?",
+    "url": "https://github.com/RMKruse/mltpy/issues/129",
+    "createdAt": "2026-10-30T23:30:24Z",
+    "assignees": [
+      "RMKruse"
+    ],
+    "labels": [
+      "statistics",
+      "wayfinder:research"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nWhat exactly does R `mmlt` implement, so the grilling tickets on this map decide against facts rather than the earlier feature proposal? Establish, with citations to the package source / vignette and the paper:\n\n- **Dependence parameterisation:** the lower-triangular Λ form vs a correlation matrix; how correlations are derived from the fitted coefficients; whether it is a Gaussian copula by construction.\n- **Estimation:** joint maximum likelihood vs any two-stage option; starting values; constraints; gradients.\n- **Censoring and discrete margins:** which combinations are supported and how the likelihood handles them.\n- **Covariate-dependent dependence:** the formula interface for it.\n- **Public API and outputs:** `mmlt()`, `predict`, `simulate`, marginal / conditional distributions — and which outputs are good parity targets.\n"
+  },
+  {
+    "number": 130,
+    "title": "What public surface should multivariate transformation models expose?",
+    "url": "https://github.com/RMKruse/mltpy/issues/130",
+    "createdAt": "2026-10-30T23:30:25Z",
+    "assignees": [],
+    "labels": [
+      "enhancement",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 129,
+        "title": "How does R mmlt parameterise and estimate multivariate transformation models?",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nHow do users build, fit and query a multivariate model in mltpy? Decide: class and module name; how margins are supplied (unfitted CTM templates, fitted models, or bases + censoring per column); `fit` input shape for `Y` `(n, d)` including censored columns; predict targets (joint CDF / density, marginals, conditional distributions); how dependence parameters are exposed; and how the class relates to `ConditionalTransformationModel`.\n"
+  },
+  {
+    "number": 131,
+    "title": "Joint or two-stage estimation by default for multivariate models?",
+    "url": "https://github.com/RMKruse/mltpy/issues/131",
+    "createdAt": "2026-10-30T23:30:27Z",
+    "assignees": [],
+    "labels": [
+      "statistics",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 129,
+        "title": "How does R mmlt parameterise and estimate multivariate transformation models?",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nShould the multivariate fit estimate marginal and dependence parameters jointly (one likelihood) or two-stage (margins first, then dependence) by default — and is the other offered as an option? Weigh R parity (what `mmlt` does), efficiency, numerical stability, inference (two-stage SEs need a correction), and fit with the auglag constraint machinery.\n"
+  },
+  {
+    "number": 132,
+    "title": "Gaussian-only dependence or a pluggable copula layer?",
+    "url": "https://github.com/RMKruse/mltpy/issues/132",
+    "createdAt": "2026-10-30T23:30:28Z",
+    "assignees": [],
+    "labels": [
+      "statistics",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 129,
+        "title": "How does R mmlt parameterise and estimate multivariate transformation models?",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nDoes the first release implement only the Gaussian dependence structure `mmlt` uses, or a pluggable copula interface (Gaussian, independence, later t / Clayton)? And how is the Gaussian dependence parameterised so the optimiser stays unconstrained (mmlt's Λ form, Cholesky of the correlation matrix, or other) while remaining coefficient-comparable with R?\n"
+  },
+  {
+    "number": 133,
+    "title": "How is the multivariate model validated against R mmlt?",
+    "url": "https://github.com/RMKruse/mltpy/issues/133",
+    "createdAt": "2026-10-30T23:30:30Z",
+    "assignees": [],
+    "labels": [
+      "validation",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 151,
+        "title": "Which censoring combinations does the first multivariate release support?",
+        "state": "OPEN"
+      },
+      {
+        "number": 131,
+        "title": "Joint or two-stage estimation by default for multivariate models?",
+        "state": "OPEN"
+      },
+      {
+        "number": 129,
+        "title": "How does R mmlt parameterise and estimate multivariate transformation models?",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nWhat counts as agreement with R `mmlt`? The earlier proposal used `|ρ_py − ρ_R| < 0.05`, which conflicts with the project-wide `rtol=1e-6, atol=1e-10` R-parity rule. Decide the reference cases (bivariate Gaussian, mixed censoring, trivariate), which quantities are compared (log-likelihood, marginal θ, dependence parameters, predictions), the tolerances and when looser ones are justified, and where generator and fixtures live (`reference/` vs `validation/`).\n"
+  },
+  {
+    "number": 151,
+    "title": "Which censoring combinations does the first multivariate release support?",
+    "url": "https://github.com/RMKruse/mltpy/issues/151",
+    "createdAt": "2026-10-31T21:52:32Z",
+    "assignees": [],
+    "labels": [
+      "statistics",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nR `mmlt` supports any per-observation mix of exact, right-/interval-censored and discrete components. An observation with at most one interval dimension has an exact likelihood, while two or more need Genz integration, which is Monte Carlo dependent (see [How does R mmlt parameterise and estimate multivariate transformation models?](https://github.com/RMKruse/mltpy/issues/129)).\n\nWhich combinations does the first mltpy release support? For example: all-exact only; exact + one censored/discrete margin (the deterministic regime of at most one interval dimension per observation); or the full Genz path, including its analytical score and the exported R draw matrix. Which combinations are rejected, and with what error?"
+  },
+  {
+    "number": 152,
+    "title": "May the dependence parameters depend on covariates in the first release?",
+    "url": "https://github.com/RMKruse/mltpy/issues/152",
+    "createdAt": "2026-10-31T21:52:34Z",
+    "assignees": [],
+    "labels": [
+      "statistics",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nR `mmlt(formula = ~ x)` makes every λ linear in one shared design, λ_jl(x) = X(x)ᵀγ_jl. When the formula is non-constant, `coef` and `predict` require `newdata` (see [How does R mmlt parameterise and estimate multivariate transformation models?](https://github.com/RMKruse/mltpy/issues/129)).\n\nDoes mltpy's first release accept covariate-dependent dependence, or only constant λ? If it does, how is the design supplied, consistent with how `scaling=` takes a pre-built ndarray?"
+  },
+  {
+    "number": 153,
+    "title": "Which margin kinds may enter a multivariate model in the first release?",
+    "url": "https://github.com/RMKruse/mltpy/issues/153",
+    "createdAt": "2026-10-31T21:52:36Z",
+    "assignees": [],
+    "labels": [
+      "enhancement",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 130,
+        "title": "What public surface should multivariate transformation models expose?",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nR `mmlt` accepts any fitted `mlt` model as a margin: shift, scaled (`stram`), response-varying / interaction, `Polr` ordinal, and censored margins. Its conditional identification (`conditional = TRUE`) is restricted to probit margins (see [How does R mmlt parameterise and estimate multivariate transformation models?](https://github.com/RMKruse/mltpy/issues/129)).\n\nWhich mltpy margin kinds are allowed in the first release: `MLT` / tram shift models, `scaling=` margins, `InteractionBasis` margins, `Polr`? Which base distributions are allowed, and which identification(s) are exposed?"
+  },
+  {
+    "number": 154,
+    "title": "How are standard errors for the dependence parameters computed?",
+    "url": "https://github.com/RMKruse/mltpy/issues/154",
+    "createdAt": "2026-10-31T21:52:38Z",
+    "assignees": [],
+    "labels": [
+      "statistics",
+      "wayfinder:grilling"
+    ],
+    "milestone": "v0.8.0 - Multivariate models: specification",
+    "parent": {
+      "number": 128,
+      "title": "Map: Multivariate transformation models (mmlt)",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 131,
+        "title": "Joint or two-stage estimation by default for multivariate models?",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nR `vcov.mmlt` uses a numerical Hessian of the penalised augmented-Lagrangian objective. When a monotonicity row is active, it disagrees with the plain observed information. R offers no profile CIs for λ; parametric bootstrap and an experimental permutation test are its alternatives (see [How does R mmlt parameterise and estimate multivariate transformation models?](https://github.com/RMKruse/mltpy/issues/129)).\n\nHow does mltpy compute SEs and CIs for λ and for the marginal parameters in a joint fit? Options include matching R's penalised numerical Hessian for parity, using an analytical observed information against the CLAUDE.md rule on analytical gradients, adding profile CIs as mltpy does for univariate models, or some mix. What is the parity target for `vcov`?"
+  },
+  {
+    "number": 312,
+    "title": "One comparison with R per tram scaling fixture: on the wrapper, with MLT checking equality",
+    "url": "https://github.com/RMKruse/mltpy/issues/312",
+    "createdAt": "2026-12-13T18:55:48Z",
+    "assignees": [],
+    "labels": [
+      "ready-for-agent"
+    ],
+    "milestone": "v0.6.0 — Exponential models with scaling",
+    "parent": null,
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 330,
+        "title": "Expose each tram wrapper's β with R's sign in one place",
+        "state": "CLOSED"
+      },
+      {
+        "number": 307,
+        "title": "Measure test coverage correctly and raise the CI gate to 95 %",
+        "state": "CLOSED"
+      },
+      {
+        "number": 309,
+        "title": "Add the deletion rule for duplicate tests and delete the dead and duplicate tests",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [
+      307,
+      309
+    ],
+    "body": "## What to build\n\nThe scaling reference files for Coxph, Colr and BoxCox come from **tram** fits in R (`generate_reference.R`, e.g. `Coxph(..., scale = ~x_s)`). Each fixture is fitted and compared with R twice: once by the tram-wrapper tests and once by the MLT-level scaling tests. Keep exactly one comparison with R per fixture and per solver, and put it on the **wrapper**. That compares like with like, and it checks the wrapper's public β sign convention, which CLAUDE.md calls out, directly against R. Each MLT-level test then checks that MLT gives the same θ as the wrapper.\n\n| Fixture | Wrapper test (keeps the comparison with R) | MLT-level test (becomes a θ comparison with the wrapper) |\n|---|---|---|\n| `scaling_coxph_*` | `test_tram_coxph_scaling.py::test_coxph_theta_beta_gamma_match_R`, `::test_coxph_log_likelihood_matches_R` | `test_scaling_censoring.py::test_coxph_right_scaled_matc"
+  },
+  {
+    "number": 329,
+    "title": "Inject the solver call so tests script attempts instead of patching SciPy",
+    "url": "https://github.com/RMKruse/mltpy/issues/329",
+    "createdAt": "2026-12-13T22:51:19Z",
+    "assignees": [],
+    "labels": [
+      "enhancement",
+      "ready-for-agent"
+    ],
+    "milestone": null,
+    "parent": null,
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 328,
+        "title": "Finish auglag attempts in finish_attempt with one candidate type",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "> **Interface not yet designed.** This ticket fixes the interface of a new module. Work the interface through with the maintainer (an `improve-codebase` grilling, or `design-an-interface`) and record the decision on this issue before implementing; then relabel it `ready-for-agent`.\n\nFound in the architecture review of 2026-12-13 (candidate 5).\n\n## What to build\n\nTests monkeypatch SciPy's `minimize` inside the attempt module 36 times, the\nauglag entry point 6 times and auglag's inner `minimize` 3 times, to script\nfailures, statuses and points. Make the solver call an adapter of the attempt\n(auglag, trust-constr, SLSQP) so tests pass a scripted solver instead.\n\n## Acceptance criteria\n\n- [ ] None of those patches remain, except tests that check the SciPy\n  integration itself; the commit names them.\n- [ ] Production fits are unchanged across the suite.\n- [ ] The `term-missing` uncovered-line"
+  },
+  {
+    "number": 331,
+    "title": "Move the tram wrappers' interacting constructor branch and plot into the base",
+    "url": "https://github.com/RMKruse/mltpy/issues/331",
+    "createdAt": "2026-12-13T22:51:24Z",
+    "assignees": [],
+    "labels": [
+      "ready-for-agent"
+    ],
+    "milestone": null,
+    "parent": null,
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "Found in the architecture review of 2026-12-13 (candidate 7).\n\n## What to build\n\n`BoxCox`, `Coxph`, `Colr` and `Lm` each copy the same constructor branch for\n`interacting` (a plain shift basis, or an `InteractionBasis` and then the order\nand support set by hand). `Survreg` and `Polr` bypass the base constructor in\ntheir own ways. The wrappers' `plot` re-implements the model's axes handling.\nMove the branch into the tram base and have `plot` delegate to the model's.\n\n## Acceptance criteria\n\n- [ ] For each wrapper, with and without `interacting`, the constructed model\n  is unchanged (basis, attributes) and fits the same θ.\n- [ ] `plot` draws the same data as before (a test compares the artists' data).\n- [ ] `Survreg` and `Polr` use the shared branch, or this issue records why\n  not.\n- [ ] The `term-missing` uncovered-lines list after the change contains no line the list before it does not;"
+  },
+  {
+    "number": 332,
+    "title": "Share one threshold loop between the library gate and the kink certificate",
+    "url": "https://github.com/RMKruse/mltpy/issues/332",
+    "createdAt": "2026-12-13T22:51:26Z",
+    "assignees": [],
+    "labels": [
+      "ready-for-agent"
+    ],
+    "milestone": null,
+    "parent": null,
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 328,
+        "title": "Finish auglag attempts in finish_attempt with one candidate type",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "Found in the architecture review of 2026-12-13 (candidate 8).\n\n## What to build\n\nThe library gate (ADR 0015) and the kink certificate (ADR 0018) share a\nskeleton: canonical rows, the primal record, the loop over activity\nthresholds, the stacked active Jacobian, the rank check and the cached MFCQ\nLP; they catch the same exception tuple three times. They have drifted:\n\n- the kink certificate skips the finite-θ check;\n- the smooth gate checks LICQ at every threshold before trying MFCQ, while the\n  kink certificate chooses between LICQ and MFCQ per threshold.\n\nFactor one threshold loop with a smooth adapter and a kink adapter. This stays\ninside the library and shares nothing with the test-side checker (ADR 0015).\nFor each drift, read the ADRs: keep it if they require it and document why,\notherwise align. If aligning moves any verdict, stop and ask.\n\n## Acceptance criteria\n\n- [ ] A suite-wide"
+  },
+  {
+    "number": 333,
+    "title": "Give the candidate rank a named type and move auglag's polish differences onto its context",
+    "url": "https://github.com/RMKruse/mltpy/issues/333",
+    "createdAt": "2026-12-20T01:46:36Z",
+    "assignees": [],
+    "labels": [
+      "ready-for-agent"
+    ],
+    "milestone": null,
+    "parent": null,
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [
+      328
+    ],
+    "body": "Left over from the review of #328 (candidate type and `finish_attempt`, `59bf6df` on `improve-testing`). Low priority: a readability refactor, no bug. It builds on #328.\n\n## What to build\n\n1. **A named rank type.** `_attempt._Rank` is a bare `tuple[int, float]`, and both `_attempt.py` and `optimizer.py` (`_restart_loop`, `_evaluate_all_fixed`) read it as `rank[0] == 2`, `rank[0] == 0` and `rank[1]`. The reader has to remember that 0 is verified, 1 is finite and feasible, and 2 is unusable. Give it a small type with named access to the class, the original NLL, and whether the point is verified or usable. Its ordering must stay the tuple's: class first, then NLL, with ties keeping the earlier candidate.\n\n2. **auglag's polish differences on its context.** `_attempt._polish` tests `isinstance(ctx, _AuglagContext)` twice: once because auglag polishes an unusable raw point and SciPy does not ("
+  }
+]

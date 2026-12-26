@@ -1,0 +1,10 @@
+[package]
+name = "try-tui-nodes"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+common = { path = "../common" }
+ratatui = { version = "=0.30.2", default-features = false }
+tui-nodes = "=0.10.0"

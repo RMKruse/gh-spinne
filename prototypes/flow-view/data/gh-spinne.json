@@ -1,0 +1,179 @@
+[
+  {
+    "number": 1,
+    "title": "Map: gh-spinne version 1 specification",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/1",
+    "createdAt": "2026-12-26T16:38:53Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:map"
+    ],
+    "milestone": null,
+    "parent": null,
+    "subs": {
+      "total": 9,
+      "completed": 3
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Destination\n\nA decided specification for version 1 of `gh-spinne`, precise enough to cut build tickets from. Building starts after this map, with its own tickets.\n\nVersion 1 is a terminal tool, started with `gh spinne` inside a local clone. Its Flow view answers \"what can I do next, and what does that free?\". Its Web view shows how one ticket hangs together with its neighbours. If the two compete, Flow wins.\n\n## Notes\n\n- **Vocabulary:** use the terms in [`GLOSSARY.md`](https://github.com/RMKruse/gh-spinne/blob/main/GLOSSARY.md), above all Ready, Dependency, Text link, Flow and Web.\n- **Skills:** `grilling` and `domain-modeling` for conversations, `prototype` for the two views, `research` for facts.\n- **Settled while charting:**\n  - Built first for the maintainer's way of working (Maps, sub-tickets, labels such as `ready-for-agent`), but it must also work in repositories without those "
+  },
+  {
+    "number": 5,
+    "title": "Order of the Ready tickets",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/5",
+    "createdAt": "2026-12-26T16:39:02Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:grilling"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 1,
+      "title": "Map: gh-spinne version 1 specification",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nIn what order does the Flow view list the tickets that are Ready?\n\nCandidates: how many tickets one frees directly or in total, whether it sits on the longest chain, its labels (`bug`, `ready-for-agent`, `ready-for-human`), its milestone, its Map, its age. Decide which of these count, in which order, and whether the tool says why a ticket is at the top.\n\nLabel names differ between repositories: this one uses `up-for-grabs` and `needs-maintainer`, the test repositories use `ready-for-agent` and `ready-for-human`. If labels count, decide how the tool learns which names matter.\n\n`vennabers` currently has 7 Ready tickets and `mltpy` has 9, so the order matters from day one.\n\n\n"
+  },
+  {
+    "number": 6,
+    "title": "Cycles and contradictions between tickets",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/6",
+    "createdAt": "2026-12-26T16:39:05Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:grilling"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 1,
+      "title": "Map: gh-spinne version 1 specification",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nHow does the tool treat cycles and other contradictions between tickets?\n\nCases to decide:\n\n- A cycle of dependencies: none of its tickets can ever become Ready.\n- A Container that is still open although all its sub-tickets are closed.\n- A closed ticket whose Blocker is still open.\n- A Text link that claims a blocker GitHub does not know about.\n- A ticket that has more open blockers than the user can see, for example because one is in a private repository. How GitHub reports this case is not yet tested.\n\nFor each: is it an error, a hint or nothing, and where does it show? Checked on 2026-12-26: GitHub's own dependencies form no cycle in any of the three test repositories. The only cycle, in `vennabers`, needs a \"Blocked by\" text and lies between two closed tickets. Whether GitHub allows circular dependencies at all is not yet known.\n\n\n"
+  },
+  {
+    "number": 7,
+    "title": "Look of the Flow view",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/7",
+    "createdAt": "2026-12-26T16:39:07Z",
+    "assignees": [
+      "RMKruse"
+    ],
+    "labels": [
+      "wayfinder:prototype"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 1,
+      "title": "Map: gh-spinne version 1 specification",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 3,
+        "title": "Rust building blocks for drawing the Flow and the Web",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nWhat does the Flow view look like with real tickets, and is it readable?\n\nReact to a rough prototype that uses the open tickets of `vennabers` (29 tickets, up to 10 levels deep) and `mltpy` (18 tickets, most of them without dependencies). Decide:\n\n- How much of a ticket is visible in its place, and what moves to a detail area.\n- How levels run, and what happens when they do not fit the window.\n- How Containers, tickets in progress and Text links appear.\n- Where tickets without any links go, so that they do not bury the rest.\n- Whether levels run at all: compare one ticket per row with rails on the left, like `git log --graph` (82 columns, titles visible), with boxes that show only ticket numbers plus a detail area (126 columns).\n- Whether links that follow from others are hidden. In `vennabers` that is 13 of 47, but one ticket would then show 6 blockers instead of 14.\n- Whet"
+  },
+  {
+    "number": 8,
+    "title": "Look and movement of the Web view",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/8",
+    "createdAt": "2026-12-26T16:39:10Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:prototype"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 1,
+      "title": "Map: gh-spinne version 1 specification",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 3,
+        "title": "Rust building blocks for drawing the Flow and the Web",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nWhat does the Web view look like, and how do you move through it?\n\nReact to a rough prototype with real tickets. Decide:\n\n- How many steps away from the centre are shown, and what happens to a ticket with very many neighbours.\n- How dependencies, sub-tickets and Text links differ at a glance.\n- How the arrow keys choose a neighbour, and how the picture changes when the centre moves.\n- Whether closed tickets appear, for example dimmed.\n- What a crowded centre leaves out: at 120 x 30 the rough version shows 11 of the 30 sub-tickets of the `vennabers` 1.2 Map and none of its Text links.\n- Whether GitHub's other links (`relatesTo`, `duplicateOf`) appear. `relatesTo` is not used in any of the three test repositories.\n\nStarting point: the [drawing lab](https://github.com/RMKruse/gh-spinne/tree/research/drawing-blocks/prototypes/drawing-lab).\n"
+  },
+  {
+    "number": 9,
+    "title": "Loading, caching and refreshing tickets",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/9",
+    "createdAt": "2026-12-26T16:39:12Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:grilling"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 1,
+      "title": "Map: gh-spinne version 1 specification",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 2,
+        "title": "What GitHub returns about tickets and links, and what it costs",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nWhen does the tool load, cache and refresh tickets?\n\nDecide:\n\n- What appears at the first start, and what appears from the cache at later starts.\n- When it refreshes: on start, on a key, or on its own while open.\n- How it shows that data is old or that a refresh failed.\n- Where the cache lives, how long it stays, and what that means for tickets of private repositories.\n"
+  },
+  {
+    "number": 10,
+    "title": "Licence, platforms and oldest gh version for the first release",
+    "url": "https://github.com/RMKruse/gh-spinne/issues/10",
+    "createdAt": "2026-12-26T16:49:04Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:grilling"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 1,
+      "title": "Map: gh-spinne version 1 specification",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nUnder which licence, for which platforms and from which `gh` version on does version 1 appear?\n\n- **Licence:** MIT, or MIT and Apache-2.0 together, are common for Rust tools. Without one, nobody else may use or change the code.\n- **Platforms:** the research recommends macOS arm64, Linux x86_64 and Linux arm64 first. Decide whether Intel Macs and Windows may wait.\n- **Oldest `gh`:** only 2.101.0 and later tell an extension where `gh` is, through `GH_PATH`.\n- **Licence notices:** whether the tool needs a way to show the licences of the libraries built into it.\n\nBackground: [How a Rust gh extension is built, released and installed](https://github.com/RMKruse/gh-spinne/issues/4).\n"
+  }
+]
