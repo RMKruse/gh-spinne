@@ -16,8 +16,6 @@ No Container                                           │
                                                        │   ○ #16 Publish the comparison    after #15
 ```
 
-**Status:** version 1 is built but not released yet. Until `v0.1.0` is out, build it yourself as described under [Development](#development).
-
 It has two views and changes nothing on GitHub:
 
 - **Flow** lists what can start now, the ticket that frees the most first. `Space` treats a ticket as closed, in the display only, and shows what that would make ready.
