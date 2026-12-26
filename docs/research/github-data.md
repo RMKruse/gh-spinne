@@ -13,7 +13,7 @@ Claims are marked as one of:
 1. **One GraphQL query returns everything both views need**: state, assignees, labels, parent, sub-ticket counts, dependencies in both directions and the text that text links are read from.
 2. **Load open tickets first.** One request with all open tickets and their dependencies takes about 0.5 to 1.0 s and is enough for the Flow view. Closed tickets load at the same time from both ends of the list. All 294 tickets of `mltpy` take about 3 s, the 167 of `vennabers` about 1.5 to 2.3 s.
 3. **Use pages of 100 tickets, with 50 entries for each dependency list.** Large pages are faster than small ones, and one page is far from the resource limit.
-4. **Do not use `updatedAt` to find changed dependencies.** Neither adding a dependency nor closing a blocker changes the blocked ticket's `updatedAt`. Each refresh should fetch all open tickets again, plus the closed tickets changed since the last refresh.
+4. **Do not use `updatedAt` to find changed dependencies.** Neither adding or removing a dependency nor closing a blocker changes the blocked ticket's `updatedAt`. Each refresh should fetch all open tickets again, plus the closed tickets changed since the last refresh.
 5. **Call `gh api graphql` as a subprocess.** It costs about 0.2 s more per request than a kept-open connection, and `gh-spinne` never has to handle a token.
 
 ## Recommended query
@@ -76,11 +76,11 @@ Read from the live schema by introspection. The same fields are in the [GraphQL 
 
 Measured in all three repositories:
 
-- `issueDependenciesSummary.blockedBy` always equals the number of open entries in `blockedBy`. It can decide Ready on its own.
+- `issueDependenciesSummary.blockedBy` equals the number of open entries in `blockedBy`. It cannot decide Ready on its own, because it can lag behind the list (see [Tested in throwaway repositories](#tested-in-throwaway-repositories)).
 - `blockedBy` and `blocking` are exact mirrors inside one repository. `blocking` is still needed for tickets in other repositories.
 - `parent` read from the children gives the same links as `subIssues`. The query can therefore leave out the `subIssues` list. If `subIssuesSummary.total` is larger than the number of known children after a full load, fetch `subIssues(first: 100)` for that one ticket.
 
-**Blockers in other repositories.** The schema allows them: an entry in `blockedBy` is a full `Issue` with its own `repository`, and [`gh` asks for that field too](https://github.com/cli/cli/blob/v2.108.0/api/query_builder.go#L457). None of the three repositories has such a link, so this is not measured.
+**Blockers in other repositories.** The schema allows them: an entry in `blockedBy` is a full `Issue` with its own `repository`, and [`gh` asks for that field too](https://github.com/cli/cli/blob/v2.108.0/api/query_builder.go#L457). None of the three repositories has such a link, but a test confirmed it (see [Tested in throwaway repositories](#tested-in-throwaway-repositories)).
 
 REST offers the same data. The [issue list](https://docs.github.com/en/rest/issues/issues#list-repository-issues) returns counts of dependencies, but the blockers themselves need [one request per ticket](https://docs.github.com/en/rest/issues/issue-dependencies). It also mixes pull requests into the list.
 
@@ -157,7 +157,7 @@ GitHub [documents the limit but not its size](https://docs.github.com/en/graphql
 
 Measured: with `first: 10`, two tickets of `vennabers` were cut off (34 and 12 blockers). One request completed both in 0.36 s for 1 point.
 
-If `totalCount` is larger but `hasNextPage` is false, treat the missing entries as blockers you are not allowed to see (assumed, see [What stays unsettled](#what-stays-unsettled)).
+A blocker you are not allowed to see does not show up this way: `totalCount` leaves it out as well. Compare `issueDependenciesSummary.blockedBy` with the open entries instead (see [Tested in throwaway repositories](#tested-in-throwaway-repositories)).
 
 ## Fetching only what changed
 
@@ -215,14 +215,20 @@ Details that matter for the build:
 - **Do not kill it quickly:** [stopping `gh auth token` during a token refresh can lose the login](https://github.com/cli/cli/blob/v2.108.0/pkg/cmd/auth/token/token.go#L41-L44) (documented). The same may apply to `gh api` (assumed), so use a generous timeout.
 - **Permissions:** the query worked with the scopes `repo` and `read:org`. Project board fields need `read:project` (measured), but version 1 leaves boards out.
 
+## Tested in throwaway repositories
+
+Measured on 2026-12-26 for [ticket #6](https://github.com/RMKruse/gh-spinne/issues/6), in one public and one private repository made for this. Each case ran once.
+
+- **Cycles:** GitHub refuses a ticket that blocks itself, and two tickets that block each other, even if one of them is closed. It accepts a ring of three. It also accepts a sub-ticket that is blocked by its own parent, directly or through another ticket.
+- **A blocker in a repository you can read** is an ordinary entry in `blockedBy`, with its own `repository`.
+- **A blocker in a repository you cannot read** is missing from `blockedBy`, and `totalCount` is 0. `issueDependenciesSummary.blockedBy` still says 1, so the difference shows that it exists. This was read through GraphQL with the token of a GitHub Actions job. REST without a login said 0 in both places.
+- **The summary can lag:** right after a blocker was added, the list had it and the summary still said 0. A later read said 1. So a ticket is blocked if either of them says so.
+- **Removing a dependency does not change `updatedAt`**, read again 5 seconds later. Adding it did not either.
+
 ## What stays unsettled
 
-Each of these needs a write, or a repository the test data does not have.
-
-1. **Does removing a dependency change `updatedAt`?** The data has only one removal, and later changes hide its effect. [Another project reports that it does not](https://github.com/albertcbrown/ard/issues/1279) (third party). *Test:* in a throwaway repository, note `updatedAt` of two tickets, link them, read again, unlink them, read again. The recommended refresh works either way.
-2. **What does a blocker in a repository you cannot read look like?** It could be missing, `null`, or only visible in the counts. *Test:* block a public ticket with one from a private throwaway repository, then read it with a second account.
-3. **Does the REST `ETag` change when only a dependency changes?** The recommendation does not use it.
-4. **Where exactly is the resource limit?** GitHub keeps it private and can change it. The halving rule is there for that reason.
+1. **Does the REST `ETag` change when only a dependency changes?** The recommendation does not use it.
+2. **Where exactly is the resource limit?** GitHub keeps it private and can change it. The halving rule is there for that reason.
 
 ## How it was measured
 

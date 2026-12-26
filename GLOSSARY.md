@@ -11,7 +11,7 @@ A GitHub issue of the current repository. Pull requests are not tickets.
 _Avoid_: Issue, task, card
 
 **Container**:
-A ticket that has sub-tickets. It frames work and is never worked on directly.
+A ticket that has sub-tickets. It frames their work and can only be worked on itself once all of them are closed.
 _Avoid_: Epic, umbrella, parent
 
 **Map**:
@@ -25,11 +25,11 @@ A link recorded in GitHub itself that says one ticket cannot start before anothe
 _Avoid_: Relation, edge
 
 **Blocker**:
-The ticket at the start of a dependency, which must be closed first.
+The ticket at the start of a dependency, which must be closed first. It may belong to another repository.
 _Avoid_: Prerequisite, predecessor
 
 **Frees**:
-What a ticket does for the tickets that wait for it through dependencies, directly or through others. It frees *at once* those with no other open blocker, and *later* all the rest. Containers in between are passed through but not counted.
+What a ticket does for the tickets that wait for it through dependencies, directly or through others, and for its Container if it is the last open sub-ticket. It frees *at once* those that wait for nothing else, and *later* all the rest. Containers with other open sub-tickets are passed through but not counted. Tickets in a cycle, or behind one, never count.
 _Avoid_: Unlocks, unblocks
 
 **Text link**:
@@ -39,12 +39,22 @@ _Avoid_: Soft dependency, mention
 ### State
 
 **Ready**:
-The state of an open ticket that has no open blocker, no assignee and no sub-tickets.
+The state of an open ticket that has no open blocker, no assignee and no open sub-tickets.
 _Avoid_: Startable, available, unblocked
 
 **In progress**:
-The state of an open ticket that has an assignee.
+The state of an open ticket that has an assignee and no open sub-tickets.
 _Avoid_: Claimed, active
+
+### Contradictions
+
+**Cycle**:
+Open tickets that wait for each other in a ring, through dependencies or sub-tickets, so that none can become Ready.
+_Avoid_: Loop, deadlock
+
+**Hint**:
+A remark on a ticket whose links or state contradict each other. It never changes the ticket's state.
+_Avoid_: Warning, error
 
 ### Views
 
