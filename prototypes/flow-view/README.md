@@ -4,6 +4,8 @@
 
 Run it from this folder with `cargo run`. The tickets are a snapshot of four repositories from 2026-12-26 (`data/fetch.sh` takes a new one). It never writes anything.
 
+**Result:** variant C, the start list, with `Space` for pretending. See the [decision](https://github.com/RMKruse/gh-spinne/issues/7).
+
 ## Three variants (`Tab`, or `1` `2` `3`)
 
 - **A Rails:** one ticket per row, links as rails on the left, like `git log --graph`.
