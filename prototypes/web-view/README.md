@@ -4,7 +4,7 @@
 
 Run it from this folder with `cargo run`. The tickets, open and closed, are a snapshot of four repositories from 2026-12-26 (`data/fetch.sh` takes a new one). It never writes anything.
 
-**Result:** none yet.
+**Result:** variant A, the Compass, with one step and a count beyond, closed tickets dimmed, and `Enter` to move the centre. See the [decision](https://github.com/RMKruse/gh-spinne/issues/8).
 
 ## Three variants (`Tab`, or `1` `2` `3`)
 
