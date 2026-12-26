@@ -15,8 +15,12 @@ Issues and specs live as GitHub issues in this repository. See `docs/agents/issu
 
 ### Triage labels
 
-The repository uses the five standard triage labels. See `docs/agents/triage-labels.md`.
+The five standard triage roles, with two labels renamed: `ready-for-agent` is
+`up-for-grabs` here (a human or an agent can start) and `ready-for-human` is
+`needs-maintainer`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-The repository uses a single-context domain model in `CONTEXT.md`. See `docs/agents/domain.md`.
+The repository uses a single-context domain model in `GLOSSARY.md`. If a skill
+asks for `CONTEXT.md`, use `GLOSSARY.md` instead and do not create a second
+file. See `docs/agents/domain.md`.
