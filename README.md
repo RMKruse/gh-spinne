@@ -1,6 +1,10 @@
 # gh-spinne
 
-See the GitHub tickets of a repository as a web, right in your terminal: what is ready to start now, what that frees next, and how one ticket hangs together with the others.
+See what you can start now, what it frees next, and how your GitHub tickets depend on each other, right in your terminal.
+
+`gh-spinne` is an extension for the GitHub CLI `gh`. It shows the open issues of a repository, here called tickets, in two views, and changes nothing on GitHub.
+
+## Flow: what can start now
 
 ```text
 owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
@@ -16,12 +20,37 @@ No Container                                           │
                                                        │   ○ #16 Publish the comparison    after #15
 ```
 
-It has two views and changes nothing on GitHub:
+The ticket that frees the most comes first. The two numbers say how many tickets it frees at once and how many later. On the right you see which ones. `Space` treats a ticket as closed, in the display only, and shows what that would make ready.
 
-- **Flow** lists what can start now, the ticket that frees the most first. `Space` treats a ticket as closed, in the display only, and shows what that would make ready.
-- **Web** puts one ticket in the centre: what it waits for on the left, what it frees on the right, its Container above, its sub-tickets and the tickets its text names below. `Enter` leads from the Flow to the Web, and there to the next ticket.
+## Web: one ticket and its links
 
-It reads GitHub's own dependencies and sub-tickets. `?` lists all keys, and the [glossary](GLOSSARY.md) explains the terms.
+```text
+                                   ▣ #10 Map: first release
+                                     │
+                                     │
+                                   ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+Waits for 2 · 1 implied            ┃ ○ #15  Blocked             ┃
+    ● #12 Choose the test da… ─╮   ┃ Compare both readers       ┃     Frees 1
+2 › ○ #14 Write the reader ────┴─▸ ┃                            ┃───▸ ○ #16 Publish the comparison
+                                   ┃                            ┃
+                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+The chosen ticket stands in the centre: what it waits for on the left, what it frees on the right, and the ticket it is a part of above. Below are its sub-tickets, and the tickets that are linked with it only by text, in either direction. `Enter` leads from the Flow to the Web, and there to the next ticket.
+
+## What the marks mean
+
+| Mark | Meaning |
+| --- | --- |
+| `●` | **Ready**: can start now |
+| `◐` | **In progress**: someone is assigned |
+| `○` | **Blocked**: waits for another open ticket |
+| `▣` | **Container**: has open sub-tickets, which come first |
+| `!` | **Hint**: something about the links or the state of this ticket does not fit together |
+| `~#10` | The text links to #10. That blocks nothing |
+| `2 ›` | In the Web: 2 more tickets lie beyond this one |
+
+The [glossary](GLOSSARY.md) explains all terms.
 
 ## Install
 
@@ -37,7 +66,38 @@ Then start `gh spinne` in a clone of your repository. `GH_REPO=owner/repo gh spi
 - macOS on Apple silicon, or Linux on x86_64 or arm64
 - a terminal with UTF-8 and at least 60 x 16 characters
 
-**Good to know**
+**Update or remove it**
+
+```sh
+gh extension upgrade spinne
+gh extension remove spinne
+```
+
+## Prepare your repository
+
+The views are only as good as the links between your tickets. `gh-spinne` reads two kinds that GitHub records itself:
+
+- **[Dependencies](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies)** say that one ticket is blocked by another.
+- **[Sub-issues](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues)** split a large ticket into smaller ones.
+
+A sentence such as "Blocked by #12" in the text is shown, but it blocks nothing. Without dependencies and sub-issues, every ticket nobody is assigned to counts as Ready.
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| `↑` `↓` `←` `→` | Move between the tickets, also with `h` `j` `k` `l` |
+| `Enter` | Open the chosen ticket in the Web, or make it the centre there |
+| `Backspace` | In the Web: back to the previous centre |
+| `Esc` | In the Web: back to the Flow |
+| `Space` | In the Flow: pretend the chosen ticket is closed. `u` undoes it |
+| `L` | In the Flow: limit the list to labels and a milestone |
+| `/` | Find any ticket |
+| `o` | Open the chosen ticket in the browser |
+| `?` | Show all keys |
+| `q` | Quit |
+
+## Good to know
 
 - Only repositories on github.com work, not GitHub Enterprise.
 - If columns do not line up, your terminal draws "ambiguous" characters such as `●` and `─` two columns wide. Most terminals have a setting for that, often called "ambiguous width". Set it to narrow.
