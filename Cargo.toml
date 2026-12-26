@@ -1,0 +1,36 @@
+[package]
+name = "gh-spinne"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "A gh extension that shows a repository's tickets in the terminal: what is ready now and what it frees next"
+license = "MIT"
+repository = "https://github.com/RMKruse/gh-spinne"
+publish = false
+exclude = ["/prototypes", "/docs", "/tests"]
+
+[dependencies]
+jiff = "1"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "layout-cache"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-width = "0.2"
+
+[dev-dependencies]
+insta = "1.49"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The random keys draw thousands of windows, which takes far too long without optimisation.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

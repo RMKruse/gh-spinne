@@ -1,0 +1,22 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+                   ▣ #10 Map: first release
+                     │
+Waits for 2        ┏━━━━━━━━━━━━━━━━━━━━┓
+    ● #12 Cho… ─╮  ┃ ○ #15  Blocked     ┃   Frees 1
+2 › ○ #14 Wri… ─┴─▸┃ Compare both read… ┃─▸ ○ #16 Publish t…
+                   ┗━━━━━━━━━━━━━━━━━━━━┛
+
+
+
+
+
+────────────────────────────────────────────────────────────
+● #12 Choose the test data
+Ready · v1.0 · part of ▣ #10
+owner/repo · updated 14:05             Enter centre · ? help
+
+chosen: row 4

@@ -1,0 +1,30 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+
+                                   ▣ #10 Map: first release
+                                     │
+                                     │
+Waits for 2 · 1 implied            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ● #12 Choose the test da… ─╮   ┃ ○ #15  Blocked             ┃     Frees 1
+2 › ○ #14 Write the reader ────┴─▸ ┃ Compare both readers       ┃───▸ ○ #16 Publish the comparison
+                                   ┃                            ┃
+                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+● #12 Choose the test data
+Ready · v1.0 · part of ▣ #10
+Frees 2 later
+owner/repo · updated 14:05       Enter centre · Backspace back · Esc Flow · / find · ? help · q quit
+
+chosen: row 6

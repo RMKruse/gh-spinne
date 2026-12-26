@@ -1,0 +1,30 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 9 Blocked   if closed: #11
+
+Only: v1.0 · 1 of 8 · 1 new outside                    │ ● #12 Choose the test data
+What can start now                         frees later │ Ready · v1.0 · part of ▣ #10
+▣ #10 Map: first release               ! waits for #31 │
+▸ ● #12 Choose the test data                   ·     2 │ Frees nothing at once, 2 later
+                                                       │ After that 2
+                                                       │   ○ #15 Compare both readers      after #14
+                                                       │   ○ #16 Publish the comparison    after #15
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+                                                       │
+owner/repo · updated 14:05      Enter Web · Space pretend closed · u undo · / find · ? help · q quit
+
+chosen: row 7

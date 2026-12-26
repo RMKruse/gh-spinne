@@ -1,0 +1,18 @@
+---
+source: src/app/look.rs
+expression: "list.join(\"\\n\")"
+---
+Ready: Green
+InProgress: Yellow
+Blocked: the terminal's own
+Container: Blue
+Closed(Completed): the terminal's own, dim
+Closed(NotPlanned): the terminal's own, dim
+PretendedClosed: the terminal's own, dim
+Unknown: the terminal's own
+Blocker (line or text): Magenta
+Freed (line or text): Cyan
+Belongs (line or text): Blue
+Hint (line or text): Yellow
+Warning (line or text): Red
+Quiet (line or text): the terminal's own, dim

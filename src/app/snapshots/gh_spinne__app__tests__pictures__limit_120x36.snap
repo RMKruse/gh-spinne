@@ -1,0 +1,42 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+
+Only: bug · 2 of╭ Limit the Flow to labels and a milestone ────────────────────────────────────────────╮
+What can start n│ Only:                                                                                │
+No Container    │                                                                                 rows │
+  ● #20 Shorten │ Show everything                                                                      │
+  ● #21 Say whic│ [ ] v1.0                                                             milestone     0 │
+                │ [ ] v1.1                                                             milestone     0 │
+                │ [x] bug                                                              label         2 │
+                │ [ ] ci                                                               label         0 │
+                │ [ ] enhancement                                                      label         0 │
+                │ [ ] help wanted                                                      label         1 │
+                │ [ ] wayfinder:map                                                    label         0 │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                ╰──────────────────────────────────────────────────────────────────────────────────────╯
+                                                                  │
+                                                                  │
+owner/repo · updated 14:05                                                                   Enter on or off · Esc close
+
+chosen: row 5

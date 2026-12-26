@@ -1,0 +1,30 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 42 Ready   ◐ 0 In progress   ○ 12 Blocked
+
+
+Waits for 14 · 1 closed                                  Frees 12
+● #1 Ticket 1 ──────────╮                            ╭─▸ ○ #41 Waits for the cr…
+● #2 Ticket 2 ──────────┤   ┏━━━━━━━━━━━━━━━━━━━━━━┓ ├─▸ ○ #42 Waits for the cr…
+● #3 Ticket 3 ──────────┤   ┃ ▣ #40  Container     ┃ ├─▸ ○ #43 Waits for the cr…
+● #4 Ticket 4 ──────────┼─▸ ┃ Crowded              ┃─┼─▸ ○ #44 Waits for the cr…
+● #5 Ticket 5 ──────────┤   ┃                      ┃ ├─▸ ○ #45 Waits for the cr…
+● #6 Ticket 6 ──────────╯   ┗━━━━━━━━━━━━━━━━━━━━━━┛ ╰─▸ ○ #46 Waits for the cr…
+▼ 9 more                      │                  ┊       ▼ 6 more
+─ Contains 30 · 5 closed ─────┴────────  ┄┄┄┄┄┄┄┄┴┄ Text links 3 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+● #70 One of many sub-tickets            ● #60 Ticket 60
+● #71 One of many sub-tickets            ● #61 Ticket 61
+● #72 One of many sub-tickets            ● #62 Ticket 62
+● #73 One of many sub-tickets
+● #74 One of many sub-tickets
+● #75 One of many sub-tickets
+▼ 24 more
+────────────────────────────────────────────────────────────────────────────────
+● #74 One of many sub-tickets
+Ready · part of ▣ #40
+Frees 12 later
+owner/repo · updated 14:05     Enter centre · Backspace back · Esc Flow · ? help
+
+chosen: row 16

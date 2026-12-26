@@ -1,0 +1,22 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+What can start now                               frees later
+▣ #10 Map: first release                     ! waits for #31
+  ● #11 Decide the file format                       1     2
+  ● #12 Choose the test data                         ·     2
+  ◐ #13 Set up the checks                            ·     ·
+No Container
+  ▼ 5 more
+────────────────────────────────────────────────────────────
+● #11 Decide the file format
+Ready · enhancement · v1.0 · part of ▣ #10
+
+Frees 1 at once, 2 later
+  ○ #14 Write the reader
+  ▼ 2 more
+owner/repo · updated 14:05                Enter Web · ? help
+
+chosen: row 3

@@ -1,0 +1,30 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+
+What can start now                                                   frees later
+▣ #10 Map: first release                                         ! waits for #31
+  ● #11 Decide the file format                                           1     2
+  ● #12 Choose the test data                                             ·     2
+  ◐ #13 Set up the checks                                                ·     ·
+No Container
+  ● #20 Shorten the help                                        ~#10     1     ·
+  ● #21 Say which file is damaged, with its full path and…   ~#11 +2     ·     ·
+  ● #22 Drop the old format                                     ?#20     ·     ·
+  ▼ 2 more
+────────────────────────────────────────────────────────────────────────────────
+● #11 Decide the file format
+Ready · enhancement · v1.0 · part of ▣ #10
+
+Frees 1 at once, 2 later
+  ○ #14 Write the reader
+
+After that 2
+  ○ #15 Compare both readers                                       after #12 #14
+  ○ #16 Publish the comparison                                         after #15
+  ▼ more text
+owner/repo · updated 14:05    Enter Web · Space pretend closed · / find · ? help
+
+chosen: row 4

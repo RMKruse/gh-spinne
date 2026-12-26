@@ -1,0 +1,42 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+
+What can start n╭ Find a ticket ───────────────────────────────────────────────────────────────────────╮
+▣ #10 Map: first│ Find: the re                                                                         │ ▣ #10
+  ● #11 Decide t│                                                                                      │
+  ● #12 Choose t│ ○ #14 Write the reader                                                               │
+  ◐ #13 Set up t│ ○ #25 Use the shared library                                                         │
+No Container    │ ○ #31 Agree on the scope                                                             │
+  ● #20 Shorten │ ○ #41 Rename the option                                                              │
+  ● #21 Say whic│ ✓ #27 Remove the first report                                                        │   after #12 #14
+  ● #22 Drop the│ ✓ #28 Remove the second report                                                       │       after #15
+  ● #26 Umbrella│                                                                                      │
+  ◐ #23 Move to │                                                                                      │ickets.
+                │                                                                                      │
+○ 10 more are Bl│                                                                                      │
+! Cycle: #41 #42│                                                                                      │
+! Cycle: #52 wai│                                                                                      │
+                │                                                                                      │mple.
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                ╰──────────────────────────────────────────────────────────────────────────────────────╯
+                                                                  │
+                                                                  │
+owner/repo · updated 14:05                                                                        Enter open · Esc close
+
+chosen: row 6

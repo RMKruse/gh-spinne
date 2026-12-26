@@ -1,0 +1,30 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+Keys of the Flow
+↑ ↓  k j          Choose a ticket
+→ ←  l h          To what it frees, and back
+g G  Home End     First, last ticket of this side
+Enter             Open the chosen ticket in the Web
+Space             Pretend the chosen ticket is closed, in the display only
+u                 Undo the last pretence
+L                 Limit the list to labels and a milestone
+PgUp PgDn         Scroll the right side, also Ctrl+U and Ctrl+D
+/                 Find any ticket and open it in the Web
+o                 Open the chosen ticket in the browser
+r                 Refresh
+?                 Open and close this help
+Esc               Close this help, a search or a list
+q                 Quit
+Ctrl+C            Quit, even while typing
+
+Order of the tickets
+The ticket that frees the most in total comes first. A tie goes by the order of
+the sub-tickets on GitHub, then by the lowest number. Tickets In progress stand
+after the Ready ones of the same Container.
+
+▼ 4 more
+owner/repo · updated 14:05                                    Esc close · q quit
+
+chosen: nothing

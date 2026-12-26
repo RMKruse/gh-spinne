@@ -1,0 +1,30 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+Limit the Flow to labels and a milestone
+Only:
+                                                                            rows
+Show everything
+[ ] v1.0                                                         milestone     0
+[ ] v1.1                                                         milestone     0
+[x] bug                                                          label         2
+[ ] ci                                                           label         0
+[ ] enhancement                                                  label         0
+[ ] help wanted                                                  label         1
+[ ] wayfinder:map                                                label         0
+
+
+
+
+
+
+
+
+
+
+
+
+owner/repo · updated 14:05                           Enter on or off · Esc close
+
+chosen: row 3

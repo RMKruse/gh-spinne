@@ -1,0 +1,42 @@
+---
+source: src/app/tests.rs
+expression: plain.picture()
+---
+owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
+
+What can start n╭ Keys of the Flow ────────────────────────────────────────────────────────────────────╮
+▣ #10 Map: first│ ↑ ↓  k j          Choose a ticket                                                    │ ▣ #10
+  ● #11 Decide t│ → ←  l h          To what it frees, and back                                         │
+  ● #12 Choose t│ g G  Home End     First, last ticket of this side                                    │
+  ◐ #13 Set up t│ Enter             Open the chosen ticket in the Web                                  │
+No Container    │ Space             Pretend the chosen ticket is closed, in the display only           │
+  ● #20 Shorten │ u                 Undo the last pretence                                             │
+  ● #21 Say whic│ L                 Limit the list to labels and a milestone                           │   after #12 #14
+  ● #22 Drop the│ PgUp PgDn         Scroll the right side, also Ctrl+U and Ctrl+D                      │       after #15
+  ● #26 Umbrella│ /                 Find any ticket and open it in the Web                             │
+  ◐ #23 Move to │ o                 Open the chosen ticket in the browser                              │ickets.
+                │ r                 Refresh                                                            │
+○ 10 more are Bl│ ?                 Open and close this help                                           │
+! Cycle: #41 #42│ Esc               Close this help, a search or a list                                │
+! Cycle: #52 wai│ q                 Quit                                                               │
+                │ Ctrl+C            Quit, even while typing                                            │mple.
+                │                                                                                      │
+                │ Order of the tickets                                                                 │
+                │ The ticket that frees the most in total comes first. A tie goes by the order of the  │
+                │ sub-tickets on GitHub, then by the lowest number. Tickets In progress stand after    │
+                │ the Ready ones of the same Container.                                                │
+                │                                                                                      │
+                │ Marks                                                                                │
+                │ ● Ready  ◐ In progress  ○ Blocked  ▣ Container  ! hint  ~#12 the text links to #12   │
+                │ ?#12 the text names #12 as a blocker, GitHub does not  new became Ready through a    │
+                │ pretence                                                                             │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                │                                                                                      │
+                ╰──────────────────────────────────────────────────────────────────────────────────────╯
+                                                                  │
+                                                                  │
+owner/repo · updated 14:05                                                                            Esc close · q quit
+
+chosen: nothing
