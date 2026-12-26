@@ -48,4 +48,4 @@ Open tickets, of 62 in four repositories, whose whole picture is in sight withou
 - **Implied links:** `vennabers` #79 has 34 blockers, 21 of them implied. #191 has 16, 9 of them implied.
 - **GitHub's other links:** no ticket of `vennabers`, `mltpy` and `GraphNAMLSS` is closed as a duplicate, and `relatesTo` is not used.
 
-About 11,000 random key sequences at seven window sizes ran without a crash after the last fixes. For a text snapshot: `cargo run -- snap 120x36 '/191=<j'`, where `=` is Enter and `<` `>` `^` `j` are the arrows.
+5,000 random key sequences at seven window sizes ran without a crash in the final version. For a text snapshot: `cargo run -- snap 120x36 '/191=<j'`, where `=` is Enter and `<` `>` `^` `j` are the arrows.
