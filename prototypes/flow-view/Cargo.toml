@@ -1,0 +1,17 @@
+[workspace]
+[package]
+name = "flow-view-prototype"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde_json = "1"
+ratatui = { version = "=0.30.2", features = ["unstable-rendered-line-info"] }
+sapling-renderdag = "=0.4.1"
+orthodag = "=0.1.1"
+unicode-width = "0.2"
+
+[profile.dev]
+opt-level = 1
+debug = false

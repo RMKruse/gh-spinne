@@ -1,0 +1,277 @@
+[
+  {
+    "number": 35,
+    "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/35",
+    "createdAt": "2026-07-10T17:47:38Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:map"
+    ],
+    "milestone": null,
+    "parent": null,
+    "subs": {
+      "total": 28,
+      "completed": 20
+    },
+    "blockedBy": [],
+    "textRefs": [
+      41
+    ],
+    "body": "## Destination\n\nA recorded, human-made research-investment decision for GraphNAMLSS: **proceed to the PEMS-BAY Replication Gate, run a bounded diagnostic agenda, or pause**. The decision rests on an optimizer-trained METR-LA Merit Probe in which every seed is reported. That probe is judged against a Further-Investment Gate whose rules were declared before the run.\n\n## Notes\n\n- **This map carries execution.** That overrides wayfinder's plan-don't-do default, because the route to the decision runs through building and running the Merit Probe. `wayfinder:task` tickets therefore deliver code, runs and artifacts, and each ticket's **Done when** list is its acceptance bar. Build tasks use `tdd`. When closing a task, the resolution comment records what was built plus any facts later tickets depend on: commands, paths, run directories, seeds and recipe settings.\n- **Domain:** distributional regr"
+  },
+  {
+    "number": 41,
+    "title": "Qualify the First Real METR-LA Candidate Run",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/41",
+    "createdAt": "2026-07-10T17:56:57Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 57,
+        "title": "Write and Verify Per-Row Run Artifacts Without Holding Every Row",
+        "state": "OPEN"
+      },
+      {
+        "number": 56,
+        "title": "Evaluate Optimizer-Trained Arms in Time-Point Chunks",
+        "state": "OPEN"
+      },
+      {
+        "number": 54,
+        "title": "Scale-Check the METR-LA Data Path at Benchmark Size",
+        "state": "CLOSED"
+      },
+      {
+        "number": 47,
+        "title": "Which numeric rules make the Further-Investment Gate pass, fail or come out inconclusive, and which seeds are declared?",
+        "state": "CLOSED"
+      },
+      {
+        "number": 40,
+        "title": "Build the Single-Seed METR-LA Primary Comparison Workflow",
+        "state": "CLOSED"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nDoes the single-seed primary comparison run cleanly on real METR-LA data and tell a plausible training and evaluation story? And is its run recipe ready to freeze for multi-seed execution: optimizer settings, stopping rule, epochs and compute budget?\n\nThis is manual work. Someone with the METR-LA artifacts and the compute runs it and inspects the artifacts with the human. No Further-Investment Gate decision is made from this run.\n\n## Done when\n\n- [ ] The location of the required METR-LA artifacts and the available compute budget are recorded before execution.\n- [ ] The **Qualification Seed** (seed `0`, `declared_rules.qualification_run` in `configs/metr_la_merit_probe.yaml`) completes the primary comparison, or a concrete blocker is recorded. It is never a gate seed ([ADR 0006](https://github.com/RMKruse/GraphNAMLSS/blob/main/docs/adr/0006-declare-further-investment-gate-rul"
+  },
+  {
+    "number": 42,
+    "title": "Produce a Multi-Seed METR-LA Evidence Bundle",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/42",
+    "createdAt": "2026-07-10T17:56:58Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 55,
+        "title": "Add the Scale Absorption Check to the Primary Comparison",
+        "state": "OPEN"
+      },
+      {
+        "number": 41,
+        "title": "Qualify the First Real METR-LA Candidate Run",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nDo both primary candidates complete on every seed, under the frozen run recipe and the seed set declared in [Which numeric rules make the Further-Investment Gate pass, fail or come out inconclusive, and which seeds are declared?](https://github.com/RMKruse/GraphNAMLSS/issues/47)? Can the results be assembled into one Merit Probe Evidence Bundle that meets three conditions:\n\n- it keeps every per-seed run;\n- failed seeds stay visible;\n- NLL, CRPS, coverage, PIT, MAE and RMSE are aggregated without selecting only the best seed.\n\n## Done when\n\n- [ ] The seed set and the qualified run recipe are declared before multi-seed execution. The seeds are the **Gate Seed Set** `{1, 2, 3, 4, 5}` from `further_investment_gate.declared_rules` in `configs/metr_la_merit_probe.yaml` ([ADR 0006](https://github.com/RMKruse/GraphNAMLSS/blob/main/docs/adr/0006-declare-further-investment-gate-rules-"
+  },
+  {
+    "number": 43,
+    "title": "Add Secondary Distributional and Point Context",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/43",
+    "createdAt": "2026-07-10T17:57:00Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 48,
+        "title": "Optimizer-Train the Secondary Context Models",
+        "state": "CLOSED"
+      },
+      {
+        "number": 41,
+        "title": "Qualify the First Real METR-LA Candidate Run",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nHow do the two secondary models compare under the same declared METR-LA protocol, where their roles allow it? The Distributional GNN Baseline is secondary distributional context. The Point GNN Reference is only a point-accuracy guardrail, not a distributional peer.\n\nCan both be added to the Merit Probe Evidence Bundle with their roles explicit? A missing or failed secondary run must not erase a complete primary comparison.\n\n## Done when\n\n- [ ] Distributional GNN Baseline results are included as secondary distributional context, with NLL, CRPS, coverage, PIT, MAE and RMSE where they are defined.\n- [ ] Point GNN Reference results are labelled as point-accuracy guardrails. They report MAE and RMSE and are not ranked as a distributional peer.\n- [ ] Both models are the optimizer-trained fits from [Optimizer-Train the Secondary Context Models](https://github.com/RMKruse/GraphNAMLS"
+  },
+  {
+    "number": 44,
+    "title": "Evaluate the Further-Investment Gate",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/44",
+    "createdAt": "2026-07-10T17:57:01Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 53,
+        "title": "How should the Merit Probe read Scale Absorption in METR-LA graph contributions?",
+        "state": "CLOSED"
+      },
+      {
+        "number": 43,
+        "title": "Add Secondary Distributional and Point Context",
+        "state": "OPEN"
+      },
+      {
+        "number": 42,
+        "title": "Produce a Multi-Seed METR-LA Evidence Bundle",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nGiven the saved Merit Probe Evidence Bundle and the declared gate rules, does the Merit Probe pass, fail or come out inconclusive on the Further-Investment Gate, and why?\n\nAnswering this means building an evaluator that works from saved artifacts. It classifies the result, explains which primary signals and guardrails drove the classification, and lists bounded diagnostic areas. It prepares the evidence but does not make the human decision.\n\n## Done when\n\n- [ ] The evaluator consumes saved run artifacts and the declared evidence contract without retraining any model.\n- [ ] It applies the rules and seed set decided in [Which numeric rules make the Further-Investment Gate pass, fail or come out inconclusive, and which seeds are declared?](https://github.com/RMKruse/GraphNAMLSS/issues/47) and invents no thresholds of its own. It reads them as `contract.further_investment_gate.r"
+  },
+  {
+    "number": 45,
+    "title": "Record the Research-Investment Decision",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/45",
+    "createdAt": "2026-07-10T17:57:03Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:grilling"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [
+      {
+        "number": 44,
+        "title": "Evaluate the Further-Investment Gate",
+        "state": "OPEN"
+      }
+    ],
+    "textRefs": [],
+    "body": "## Question\n\nAfter reviewing the Merit Probe Evidence Bundle and the automated Further-Investment Gate evaluation, which way does GraphNAMLSS go, and why?\n\n1. Proceed to the PEMS-BAY Replication Gate.\n2. Run a bounded diagnostic agenda.\n3. Pause further research investment.\n\nThis is the decision the map exists to reach. The human makes it; the automated evaluation only informs it.\n\n## Done when\n\n- [ ] The human has inspected per-seed and aggregate metrics, provenance, failed runs, selected checkpoints, predictions and interpretability artifacts.\n- [ ] The recorded decision is exactly one of the three options above.\n- [ ] The rationale names the NLL or CRPS signal, the relevant guardrails, the interpretability status and the material caveats.\n- [ ] Any interpretability reading reports the `mu` and `sigma` graph paths **together**, alongside the Scale Absorption Check. A `sigma` graph cont"
+  },
+  {
+    "number": 55,
+    "title": "Add the Scale Absorption Check to the Primary Comparison",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/55",
+    "createdAt": "2026-12-21T20:17:04Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nCan every primary-comparison run emit a **Scale Absorption Check**, regenerated from its reloaded Selected Checkpoint, so that the Merit Probe Evidence Bundle carries it per seed before any real test comparison is seen?\n\nThe design was decided in [How should the Merit Probe read Scale Absorption in METR-LA graph contributions?](https://github.com/RMKruse/GraphNAMLSS/issues/53). The check is reported only and never enters a Further-Investment Gate Outcome.\n\n## Done when\n\n- [ ] `configs/metr_la_merit_probe.yaml` declares an `interpretability_diagnostics.scale_absorption_check` block **outside** `further_investment_gate.declared_rules`. It sets: binning variable = the candidate's gated, training-standardized `sigma` graph contribution; 10 quantile bins; bin edges from the **training split**; statistics = n, mean standardized residual z = (y − μ)/σ, and mean z². `load_merit_prob"
+  },
+  {
+    "number": 56,
+    "title": "Evaluate Optimizer-Trained Arms in Time-Point Chunks",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/56",
+    "createdAt": "2026-12-21T20:43:37Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nCan an optimizer-trained arm train, select, score and restore at METR-LA size within the 12 GB whole-arm memory budget, by evaluating in time-point chunks instead of whole partitions?\n\n[Scale-Check the METR-LA Data Path at Benchmark Size](https://github.com/RMKruse/GraphNAMLSS/issues/54) made the data path fit, at about 4 s and 3.7 GB per arm (`docs/metr-la-scale-check.md`). The training side does not fit. After every epoch, `_evaluation_entry` (`src/graphnamlss/optimizer_training.py`) scores the whole training and validation partitions in one forward pass. `_decomposition` and the checkpoint restore also score whole partitions. Activations grow with the partition, not with `training.batch_time_points`. At 4,608 time points (13% of full size), peak memory after one epoch was 4.6 GB. Extrapolated to full size, that is about 31 GB (about 4.3 KB per observation) on a 24 GB mach"
+  },
+  {
+    "number": 57,
+    "title": "Write and Verify Per-Row Run Artifacts Without Holding Every Row",
+    "url": "https://github.com/RMKruse/GraphNAMLSS/issues/57",
+    "createdAt": "2026-12-21T20:43:40Z",
+    "assignees": [],
+    "labels": [
+      "wayfinder:task"
+    ],
+    "milestone": null,
+    "parent": {
+      "number": 35,
+      "title": "Map: GraphNAMLSS research-investment decision via the METR-LA Merit Probe",
+      "state": "OPEN"
+    },
+    "subs": {
+      "total": 0,
+      "completed": 0
+    },
+    "blockedBy": [],
+    "textRefs": [],
+    "body": "## Question\n\nCan an optimizer-trained arm write `predictions.json` and `graph_contributions.json`, and verify its checkpoint restore against them, at METR-LA size without holding every row in memory?\n\n[Scale-Check the METR-LA Data Path at Benchmark Size](https://github.com/RMKruse/GraphNAMLSS/issues/54) measured the per-row artifact side of an arm over its budget (`docs/metr-la-scale-check.md`). At 4,608 time points (13% of full size), scoring, `predictions.json`, the restore and its artifacts took 40 s, and the arm peaked at 9.4 to 11.5 GB. Extrapolated to full size, that is about 300 s and about 45 GB or more, against a budget of 300 s and 12 GB. At full size `predictions.json` is about 3.0 GB and `graph_contributions.json` about 1.9 GB.\n\nEach of these holds one Python object per row:\n\n- `_observation_positions` keeps observation objects.\n- `_prediction_artifact` and `_graph_contributi"
+  }
+]
