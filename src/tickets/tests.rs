@@ -330,7 +330,7 @@ mod text_links {
     use super::*;
 
     /// Ticket 50 with this text, among the tickets 1 to 20 (even ones closed): its Text links.
-    fn mentions(text: &str) -> Vec<u64> {
+    fn text_links(text: &str) -> Vec<u64> {
         let mut made: Vec<MadeUp> = (1..=20)
             .map(|n| if n % 2 == 0 { closed(n) } else { open(n) })
             .collect();
@@ -344,53 +344,55 @@ mod text_links {
 
     #[test]
     fn three_forms_count() {
-        assert_eq!(mentions("See #1."), [1]);
-        assert_eq!(mentions("(#1), #3 and\n#5"), [1, 3, 5]);
-        assert_eq!(mentions("See owner/repo#1 and Owner/Repo#3"), [1, 3]);
-        assert_eq!(mentions("https://github.com/owner/repo/issues/1"), [1]);
+        assert_eq!(text_links("See #1."), [1]);
+        assert_eq!(text_links("(#1), #3 and\n#5"), [1, 3, 5]);
+        assert_eq!(text_links("See owner/repo#1 and Owner/Repo#3"), [1, 3]);
+        assert_eq!(text_links("https://github.com/owner/repo/issues/1"), [1]);
         assert_eq!(
-            mentions("[a comment](https://github.com/owner/repo/issues/3#issuecomment-99)"),
+            text_links("[a comment](https://github.com/owner/repo/issues/3#issuecomment-99)"),
             [3]
         );
     }
 
     #[test]
     fn a_number_glued_to_a_word_or_a_path_does_not_count() {
-        assert_eq!(mentions("a#1 7#3 _#5 /#7"), [] as [u64; 0]);
-        assert_eq!(mentions("#1a #3_ colour #11ff22"), [] as [u64; 0]);
+        assert_eq!(text_links("a#1 7#3 _#5 /#7"), [] as [u64; 0]);
+        assert_eq!(text_links("#1a #3_ colour #11ff22"), [] as [u64; 0]);
     }
 
     #[test]
     fn links_to_other_repositories_do_not_count() {
         assert_eq!(
-            mentions("other/repo#1 and other-owner/repo#3"),
+            text_links("other/repo#1 and other-owner/repo#3"),
             [] as [u64; 0]
         );
         assert_eq!(
-            mentions("https://github.com/other/repo/issues/1 https://github.com/owner/repo/pull/3"),
+            text_links(
+                "https://github.com/other/repo/issues/1 https://github.com/owner/repo/pull/3"
+            ),
             [] as [u64; 0]
         );
     }
 
     #[test]
     fn numbers_in_code_do_not_count() {
-        assert_eq!(mentions("`#1` and #3"), [3]);
-        assert_eq!(mentions("``a ` #1 `` and #3"), [3]);
-        assert_eq!(mentions("```\n#1\n```\n#3"), [3]);
-        assert_eq!(mentions("~~~text\n#1\n```\n#5\n~~~\n#3"), [3]);
-        assert_eq!(mentions("Text\n\n    #1\n\n#3"), [3]);
+        assert_eq!(text_links("`#1` and #3"), [3]);
+        assert_eq!(text_links("``a ` #1 `` and #3"), [3]);
+        assert_eq!(text_links("```\n#1\n```\n#3"), [3]);
+        assert_eq!(text_links("~~~text\n#1\n```\n#5\n~~~\n#3"), [3]);
+        assert_eq!(text_links("Text\n\n    #1\n\n#3"), [3]);
     }
 
     #[test]
     fn what_only_looks_like_code_counts() {
-        assert_eq!(mentions("a ` and #1"), [1]);
-        assert_eq!(mentions("- a\n    - #1\n\n    #3"), [1, 3]);
-        assert_eq!(mentions("a `b\n\n#1` c"), [1]);
+        assert_eq!(text_links("a ` and #1"), [1]);
+        assert_eq!(text_links("- a\n    - #1\n\n    #3"), [1, 3]);
+        assert_eq!(text_links("a `b\n\n#1` c"), [1]);
     }
 
     #[test]
     fn unknown_tickets_and_the_ticket_itself_are_dropped() {
-        assert_eq!(mentions("#50 #999 #2"), [2]);
+        assert_eq!(text_links("#50 #999 #2"), [2]);
     }
 
     #[test]
@@ -550,6 +552,29 @@ mod hints {
             ]
         );
         assert!(tickets.hints(15).iter().all(|hint| !hint.has_mark()));
+    }
+
+    #[test]
+    fn a_container_waits_although_one_sub_ticket_waits_for_the_same() {
+        let tickets = repository(vec![
+            open(1),
+            open(10).blocked_by(&[1]),
+            open(11).sub_of(10).blocked_by(&[1]),
+            open(12).sub_of(10),
+        ]);
+        assert_eq!(sentences(&tickets, 10), ["waits for #1"]);
+    }
+
+    #[test]
+    fn a_blocker_closed_as_not_planned_needs_no_entry_of_its_own() {
+        let not_planned = Standing::Closed(Reason::NotPlanned);
+        let tickets = repository(vec![open(1).blocked_elsewhere(elsewhere(
+            "other/repo",
+            5,
+            not_planned,
+        ))]);
+        let sentence = "other/repo#5 was closed as not planned";
+        assert_eq!(sentences(&tickets, 1), [sentence]);
     }
 
     #[test]
@@ -787,14 +812,14 @@ mod rows {
             open(20).text("#15 #14 #12 #1"),
             open(21).text("#1"),
         ]);
-        let mention = row(&tickets, 20).mention.unwrap();
+        let text_link = row(&tickets, 20).text_link.unwrap();
         assert_eq!(
-            (mention.number, mention.names_blocker, mention.others),
+            (text_link.number, text_link.names_blocker, text_link.others),
             (12, false, 2)
         );
-        assert_eq!(row(&tickets, 21).mention, None);
+        assert_eq!(row(&tickets, 21).text_link, None);
         // Only links from the ticket's own text.
-        assert_eq!(row(&tickets, 12).mention, None);
+        assert_eq!(row(&tickets, 12).text_link, None);
     }
 
     #[test]
@@ -804,9 +829,9 @@ mod rows {
             open(14),
             open(20).text("#12\nBlocked by #14"),
         ]);
-        let mention = row(&tickets, 20).mention.unwrap();
+        let text_link = row(&tickets, 20).text_link.unwrap();
         assert_eq!(
-            (mention.number, mention.names_blocker, mention.others),
+            (text_link.number, text_link.names_blocker, text_link.others),
             (14, true, 1)
         );
     }
@@ -1066,6 +1091,86 @@ mod neighbours {
         );
         let freed = tickets.neighbours(1).unwrap().freed;
         assert_eq!((names(&freed.shown).as_str(), freed.implied), ("#2+1", 1));
+    }
+
+    #[test]
+    fn one_of_several_sub_tickets_hides_no_blocker_of_its_container() {
+        let several = vec![
+            open(1),
+            open(10).blocked_by(&[1]),
+            open(11).sub_of(10).blocked_by(&[1]),
+            open(12).sub_of(10),
+        ];
+        let blockers = repository(several).neighbours(10).unwrap().blockers;
+        assert_eq!(
+            (names(&blockers.shown).as_str(), blockers.implied),
+            ("#1", 0)
+        );
+        // The last open one frees its Container.
+        let last = vec![
+            open(1),
+            open(10).blocked_by(&[1]),
+            open(11).sub_of(10).blocked_by(&[1]),
+            closed(12).sub_of(10),
+        ];
+        let blockers = repository(last).neighbours(10).unwrap().blockers;
+        assert_eq!((names(&blockers.shown).as_str(), blockers.implied), ("", 1));
+    }
+
+    #[test]
+    fn tickets_that_wait_but_are_not_freed_are_told_apart() {
+        let tickets = repository(vec![
+            open(1).blocks_elsewhere(elsewhere("other/tool", 8, OPEN)),
+            open(2).blocked_by(&[1]),
+            open(3).blocked_by(&[1]),
+            open(4).sub_of(3),
+            open(5).blocked_by(&[7]),
+            open(6).blocked_by(&[5]),
+            open(7).blocked_by(&[6]),
+        ]);
+        let freed = |number| tickets.neighbours(number).unwrap().freed;
+        // Not the Container with another open sub-ticket, nor the ticket elsewhere.
+        assert_eq!((freed(1).shown.len(), freed(1).freed), (3, 1));
+        assert_eq!((freed(5).shown.len(), freed(5).freed), (1, 0), "a cycle");
+    }
+
+    #[test]
+    fn everything_beyond_a_neighbour_counts() {
+        let tickets = repository(vec![
+            open(1).blocked_by(&[2]),
+            open(2)
+                .blocked_elsewhere(elsewhere("other/repo", 5, OPEN))
+                .unreadable_blockers(1),
+            open(3)
+                .blocks_elsewhere(elsewhere("other/repo", 6, OPEN))
+                .blocked_by(&[1]),
+            open(20),
+            open(21).sub_of(20),
+            open(22).sub_of(21),
+            open(23).sub_of(22).subs_elsewhere(2, 0),
+        ]);
+        let around = tickets.neighbours(1).unwrap();
+        assert_eq!(names(&around.blockers.shown), "#2+2");
+        assert_eq!(names(&around.freed.shown), "#3+1");
+        let around = tickets.neighbours(22).unwrap();
+        assert_eq!(names(around.container.as_slice()), "#21+1");
+        assert_eq!(names(&around.sub_tickets), "#23+2");
+    }
+
+    #[test]
+    fn a_container_elsewhere_has_the_state_its_link_carries() {
+        let state = |standing| {
+            let one = open(1).sub_of_elsewhere(elsewhere("other/repo", 5, standing));
+            repository(vec![one])
+                .neighbours(1)
+                .unwrap()
+                .container
+                .unwrap()
+                .state
+        };
+        let not_planned = Standing::Closed(Reason::NotPlanned);
+        assert_eq!(state(not_planned), State::Closed(Reason::NotPlanned));
+        assert_eq!(state(OPEN), State::Container, "this one is open");
     }
 
     #[test]

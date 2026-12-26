@@ -3,23 +3,18 @@
 //! - `cargo test real_query -- --ignored` runs the real query on this repository.
 //! - `cargo test new_recording -- --ignored` takes a new recording of `vennabers`.
 
-use super::call::{Answer, graphql};
-use super::github::GitHub;
-use super::{PATIENCE, Problem};
+use super::call::graphql;
+use super::github::{GitHub, PATIENCE};
 use std::fs;
 use std::sync::{Arc, Mutex};
 
 /// The recorded pages, as GitHub sent them.
 pub const RECORDING: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/vennabers");
 
-fn real(repo: &'static str) -> impl Fn(&str) -> Result<Answer, Problem> {
-    move |input| graphql(repo, input, PATIENCE)
-}
-
 #[test]
 #[ignore = "talks to GitHub"]
 fn the_real_query_reads_this_repository() {
-    let github = GitHub::new("RMKruse/gh-spinne", real("RMKruse/gh-spinne"));
+    let github = GitHub::through_gh("RMKruse/gh-spinne");
     let map = github.one(1).unwrap().expect("the Map");
     // Only what stays: the first tickets of the Map, all closed, and their dependencies.
     assert!(map.sub_tickets.total >= 15 && map.sub_tickets.closed >= 15);
@@ -42,9 +37,9 @@ fn the_real_query_reads_this_repository() {
 fn take_a_new_recording_of_vennabers() {
     let pages = Arc::new(Mutex::new(vec![]));
     let github = {
-        let (pages, real) = (pages.clone(), real("RMKruse/vennabers"));
+        let pages = pages.clone();
         GitHub::new("RMKruse/vennabers", move |input| {
-            let answer = real(input)?;
+            let answer = graphql("RMKruse/vennabers", input, PATIENCE)?;
             pages.lock().unwrap().push(answer.output.clone());
             Ok(answer)
         })

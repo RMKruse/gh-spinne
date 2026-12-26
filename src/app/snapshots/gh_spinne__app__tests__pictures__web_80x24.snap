@@ -7,12 +7,12 @@ owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
                             ▣ #10 Map: first release
                               │
                               │
-Waits for 2 · 1 implied     ┏━━━━━━━━━━━━━━━━━━━━━━┓
-    ● #12 Choose the…  ─╮   ┃ ○ #15  Blocked       ┃     Frees 1
-2 › ○ #14 Write the r… ─┴─▸ ┃ Compare both readers ┃───▸ ○ #16 Publish the comp…
+                            ┏━━━━━━━━━━━━━━━━━━━━━━┓
+Waits for 2 · 1 implied     ┃ ○ #15  Blocked       ┃
+    ● #12 Choose the…  ─╮   ┃ Compare both readers ┃     Frees 1
+2 › ○ #14 Write the r… ─┴─▸ ┃                      ┃───▸ ○ #16 Publish the comp…
                             ┃                      ┃
                             ┗━━━━━━━━━━━━━━━━━━━━━━┛
-
 
 
 
@@ -27,4 +27,4 @@ Ready · v1.0 · part of ▣ #10
 Frees 2 later
 owner/repo · updated 14:05     Enter centre · Backspace back · Esc Flow · ? help
 
-chosen: row 6
+chosen: row 7

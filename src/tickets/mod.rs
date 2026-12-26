@@ -23,7 +23,7 @@ use links::{Links, Place, place};
 pub use neighbours::{Neighbour, Neighbours};
 use outlook::Outlook;
 use serde::{Deserialize, Serialize};
-pub use start_list::{Mention, Row, StartList};
+pub use start_list::{Row, StartList, TextLink};
 use std::collections::{BTreeMap, BTreeSet};
 pub use ticket::{Link, Name, Reason, Standing, SubTickets, Ticket};
 
@@ -255,6 +255,12 @@ impl Tickets {
             in_progress: count(State::InProgress),
             blocked: count(State::Blocked),
         }
+    }
+
+    /// How many of the loaded tickets are closed. A pretended one is not.
+    pub fn closed_count(&self) -> usize {
+        let is_closed = |ticket: &&Ticket| !ticket.standing.is_open();
+        self.all.iter().filter(is_closed).count()
     }
 
     pub fn frees(&self, number: u64) -> Frees {

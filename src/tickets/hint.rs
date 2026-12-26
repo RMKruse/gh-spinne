@@ -13,7 +13,7 @@ pub enum Hint {
     OnlyTextNamesBlocker(u64),
     UnreadableBlockers(usize),
     WaitsFor(Vec<Name>),
-    BlockerClosedAs(u64, Reason),
+    BlockerClosedAs(Name, Reason),
     Cycle(Vec<u64>),
     /// A ring of exactly a Container and one of its sub-tickets.
     CycleWithContainer {
@@ -47,10 +47,10 @@ impl fmt::Display for Hint {
                 write!(f, "waits for")?;
                 names.iter().try_for_each(|name| write!(f, " {name}"))
             }
-            Hint::BlockerClosedAs(number, Reason::Duplicate) => {
-                write!(f, "#{number} was closed as a duplicate")
+            Hint::BlockerClosedAs(name, Reason::Duplicate) => {
+                write!(f, "{name} was closed as a duplicate")
             }
-            Hint::BlockerClosedAs(number, _) => write!(f, "#{number} was closed as not planned"),
+            Hint::BlockerClosedAs(name, _) => write!(f, "{name} was closed as not planned"),
             Hint::Cycle(numbers) => {
                 write!(f, "Cycle:")?;
                 numbers
@@ -97,19 +97,24 @@ impl Tickets {
         }
         let contradicts = match state {
             State::InProgress => true,
-            State::Container => self.links.subs[at].iter().any(|&sub| {
-                self.outlook.is_open(sub) && !self.outlook.has_open_blocker(sub, &self.links)
-            }),
+            State::Container => self.links.subs[at]
+                .iter()
+                .any(|&sub| self.outlook.is_open(sub) && !self.outlook.has_open_blocker[sub]),
             _ => false,
         };
         if contradicts && !waits.on.is_empty() {
             hints.push(Hint::WaitsFor(waits.on));
         }
-        for &blocker in &self.links.blockers[at] {
-            if let Standing::Closed(reason) = self.all[blocker].standing
+        let here = self.links.blockers[at]
+            .iter()
+            .map(|&blocker| &self.all[blocker]);
+        let here = here.map(|ticket| (Name::here(ticket.number), ticket.standing));
+        let far = self.links.far_blockers[at].iter();
+        for (name, standing) in here.chain(far.map(|link| (link.name.clone(), link.standing))) {
+            if let Standing::Closed(reason) = standing
                 && reason != Reason::Completed
             {
-                hints.push(Hint::BlockerClosedAs(self.all[blocker].number, reason));
+                hints.push(Hint::BlockerClosedAs(name, reason));
             }
         }
         let cycles = self.outlook.cycles.iter();

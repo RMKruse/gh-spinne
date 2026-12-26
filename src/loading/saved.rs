@@ -15,8 +15,9 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// What is known about the loaded tickets besides themselves. Times are in seconds.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Mark {
-    pub refreshed_at: i64,
+pub struct Times {
+    /// When all open tickets were last loaded, if ever.
+    pub refreshed_at: Option<i64>,
     /// When all closed tickets were last loaded, if ever.
     pub full_at: Option<i64>,
     /// The closed tickets are complete up to this change, if they were ever loaded.
@@ -26,7 +27,7 @@ pub struct Mark {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Content {
     version: String,
-    pub mark: Mark,
+    pub times: Times,
     pub closed: ClosedTickets,
     pub tickets: Vec<Ticket>,
 }
@@ -34,7 +35,7 @@ pub struct Content {
 #[derive(Serialize)]
 struct ContentRef<'a> {
     version: &'a str,
-    mark: &'a Mark,
+    times: &'a Times,
     closed: ClosedTickets,
     tickets: &'a [Ticket],
 }
@@ -54,6 +55,14 @@ pub fn folder() -> Option<PathBuf> {
     #[allow(deprecated)] // It is right again since Rust 1.85, on Windows too.
     let cache = cache.or_else(|| std::env::home_dir().map(|home| home.join(".cache")));
     cache.map(|cache| cache.join("gh-spinne"))
+}
+
+impl Content {
+    /// How many of the tickets are open.
+    pub fn open(&self) -> usize {
+        let is_open = |ticket: &&Ticket| ticket.standing.is_open();
+        self.tickets.iter().filter(is_open).count()
+    }
 }
 
 impl Saved {
@@ -82,7 +91,12 @@ impl Saved {
         Some(content)
     }
 
-    pub fn write(&self, mark: &Mark, closed: ClosedTickets, tickets: &[Ticket]) -> io::Result<()> {
+    pub fn write(
+        &self,
+        times: &Times,
+        closed: ClosedTickets,
+        tickets: &[Ticket],
+    ) -> io::Result<()> {
         let Some(folder) = &self.folder else {
             return Ok(());
         };
@@ -93,7 +107,7 @@ impl Saved {
             let mut file = BufWriter::new(file);
             let content = ContentRef {
                 version: VERSION,
-                mark,
+                times,
                 closed,
                 tickets,
             };
@@ -154,9 +168,9 @@ mod tests {
         folder
     }
 
-    fn mark() -> Mark {
-        Mark {
-            refreshed_at: 7,
+    fn times() -> Times {
+        Times {
+            refreshed_at: Some(7),
             full_at: Some(5),
             seen: Some("2026-12-01T00:00:00Z".into()),
         }
@@ -171,11 +185,11 @@ mod tests {
         let folder = folder("round");
         let tickets = as_sent(vec![open(1).title("„Quoted“"), closed(2).blocked_by(&[1])]);
         let saved = Saved::new(Some(folder.clone()), "Owner/Repo");
-        saved.write(&mark(), ClosedTickets::All, &tickets).unwrap();
+        saved.write(&times(), ClosedTickets::All, &tickets).unwrap();
         let content = Saved::new(Some(folder.clone()), "owner/repo")
             .read(SystemTime::now())
             .unwrap();
-        assert_eq!((content.mark, content.tickets), (mark(), tickets));
+        assert_eq!((content.times, content.tickets), (times(), tickets));
         assert_eq!(
             fs::read_dir(&folder).unwrap().count(),
             1,
@@ -194,7 +208,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let folder = folder("rights");
         let saved = Saved::new(Some(folder.clone()), "owner/repo");
-        saved.write(&mark(), ClosedTickets::All, &[]).unwrap();
+        saved.write(&times(), ClosedTickets::All, &[]).unwrap();
         let rights = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(rights(&folder), 0o700);
         assert_eq!(rights(&folder.join("owner@repo.json")), 0o600);
@@ -204,7 +218,7 @@ mod tests {
     fn a_file_of_another_version_or_a_damaged_one_is_ignored() {
         let folder = folder("versions");
         let saved = Saved::new(Some(folder.clone()), "owner/repo");
-        saved.write(&mark(), ClosedTickets::All, &[]).unwrap();
+        saved.write(&times(), ClosedTickets::All, &[]).unwrap();
         let path = folder.join("owner@repo.json");
         let text = fs::read_to_string(&path).unwrap();
         fs::write(&path, text.replace(VERSION, "0.0.0")).unwrap();
@@ -218,8 +232,8 @@ mod tests {
         let folder = folder("lifetime");
         let saved = Saved::new(Some(folder.clone()), "owner/repo");
         let other = Saved::new(Some(folder.clone()), "owner/other");
-        saved.write(&mark(), ClosedTickets::All, &[]).unwrap();
-        other.write(&mark(), ClosedTickets::All, &[]).unwrap();
+        saved.write(&times(), ClosedTickets::All, &[]).unwrap();
+        other.write(&times(), ClosedTickets::All, &[]).unwrap();
         // Reading renews the date, so only the other file is too old in the end.
         assert!(saved.read(after(20)).is_some());
         assert!(saved.read(after(40)).is_some());

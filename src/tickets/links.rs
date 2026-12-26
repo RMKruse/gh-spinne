@@ -29,9 +29,9 @@ pub struct Links {
     /// Open sub-tickets that GitHub counts, but that are no known tickets.
     pub unseen_open_subs: Vec<usize>,
     /// Text links from a ticket's own text.
-    pub mentions: Vec<Vec<Place>>,
-    pub mentioned_by: Vec<Vec<Place>>,
-    /// Those mentions that name a blocker.
+    pub text_links: Vec<Vec<Place>>,
+    pub text_linked_by: Vec<Vec<Place>>,
+    /// Those that name a blocker.
     pub named_blockers: Vec<Vec<Place>>,
     /// Whether a ticket is in a ring, closed tickets included.
     pub in_ring: Vec<bool>,
@@ -55,8 +55,8 @@ impl Links {
             container: vec![None; count],
             subs: vec![vec![]; count],
             position: vec![usize::MAX; count],
-            mentions: vec![vec![]; count],
-            mentioned_by: vec![vec![]; count],
+            text_links: vec![vec![]; count],
+            text_linked_by: vec![vec![]; count],
             named_blockers: vec![vec![]; count],
             ..Links::default()
         };
@@ -72,7 +72,7 @@ impl Links {
         links.unseen_open_subs = (0..count)
             .map(|at| links.count_unseen_open_subs(tickets, at))
             .collect();
-        links.add_mentions(tickets, repos);
+        links.add_text_links(tickets, repos);
         links.in_ring = vec![false; count];
         for ring in graph::rings(count, |at| links.waits(at)) {
             for at in ring {
@@ -168,7 +168,7 @@ impl Links {
         open.saturating_sub(known_open).min(unseen)
     }
 
-    fn add_mentions(&mut self, tickets: &[Ticket], repos: &[String]) {
+    fn add_text_links(&mut self, tickets: &[Ticket], repos: &[String]) {
         for (at, ticket) in tickets.iter().enumerate() {
             let found = text::links(&ticket.text, repos);
             let known = |numbers: &BTreeSet<u64>| -> Vec<Place> {
@@ -178,14 +178,14 @@ impl Links {
                     .filter(|&other| other != at && !self.are_linked(at, other))
                     .collect()
             };
-            let mentions = known(&found.all);
+            let text_links = known(&found.all);
             let named = known(&found.blockers);
-            self.mentions[at] = mentions;
+            self.text_links[at] = text_links;
             self.named_blockers[at] = named;
         }
         for at in 0..tickets.len() {
-            for other in self.mentions[at].clone() {
-                self.mentioned_by[other].push(at);
+            for other in self.text_links[at].clone() {
+                self.text_linked_by[other].push(at);
             }
         }
     }

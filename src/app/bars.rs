@@ -2,6 +2,7 @@
 
 use super::look::{self, Ink};
 use super::{App, Over};
+use crate::tickets::State;
 use jiff::{Timestamp, ZonedDateTime};
 use ratatui::text::{Line, Span};
 
@@ -37,12 +38,12 @@ impl App {
         };
         let counts = self.tickets.counts();
         let mut spans = vec![Span::styled(name.to_owned(), look.bold(Ink::Plain))];
-        for (mark, count, word, ink) in [
-            ("●", counts.ready, "Ready", Ink::Ready),
-            ("◐", counts.in_progress, "In progress", Ink::InProgress),
-            ("○", counts.blocked, "Blocked", Ink::Plain),
+        for (state, count, word) in [
+            (State::Ready, counts.ready, "Ready"),
+            (State::InProgress, counts.in_progress, "In progress"),
+            (State::Blocked, counts.blocked, "Blocked"),
         ] {
-            spans.push(Span::styled(format!("   {mark}"), look.ink(ink)));
+            spans.extend([Span::raw("   "), look.mark(state)]);
             let word = if step >= 2 {
                 String::new()
             } else {

@@ -24,6 +24,9 @@ pub struct Side {
     pub shown: Vec<Neighbour>,
     /// How many links follow from others and are left out.
     pub implied: usize,
+    /// How many of those shown the ticket really frees. Tickets elsewhere, in a cycle or with
+    /// other open sub-tickets only wait for it.
+    pub freed: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,37 +46,43 @@ impl Tickets {
         let links = &self.links;
         let needed = self.needed_blockers(at).to_vec();
         let freed = self.needed_freed(at);
-        let container = match (links.container[at], &self.all[at].container) {
-            (Some(container), _) => Some(self.near(container, 0)),
-            (None, Some(link)) => Some(far(link)),
-            (None, None) => None,
-        };
+        let is_freed = |&&freed: &&Place| self.outlook.is_freed_by(at, freed, links);
+        let really_freed = freed.iter().filter(is_freed).count();
         let sub_tickets = links.subs[at].iter();
         let mut sub_tickets: Vec<Neighbour> = sub_tickets
-            .map(|&sub| self.near(sub, links.subs[sub].len()))
+            .map(|&sub| {
+                self.near(
+                    sub,
+                    self.all[sub].sub_tickets.total.max(links.subs[sub].len()),
+                )
+            })
             .collect();
         sub_tickets.sort_by_key(|sub| sub.state.is_closed());
-        let mut texts = [&links.mentions[at][..], &links.mentioned_by[at]].concat();
+        let mut texts = [&links.text_links[at][..], &links.text_linked_by[at]].concat();
         texts.sort_unstable();
         texts.dedup();
-        let blockers = needed
-            .iter()
-            .map(|&blocker| self.near(blocker, self.needed_blockers(blocker).len()));
+        let blockers = needed.iter().map(|&blocker| {
+            let seen = self.needed_blockers(blocker).len() + links.far_blockers[blocker].len();
+            self.near(blocker, seen + links.unreadable_blockers[blocker])
+        });
         let blockers = blockers.chain(links.far_blockers[at].iter().map(far));
-        let freed_ones = freed
-            .iter()
-            .map(|&freed| self.near(freed, self.needed_freed(freed).len()));
+        let freed_ones = freed.iter().map(|&freed| {
+            let beyond = self.needed_freed(freed).len() + links.far_freed[freed].len();
+            self.near(freed, beyond)
+        });
         let freed_ones = freed_ones.chain(links.far_freed[at].iter().map(far));
         Some(Neighbours {
-            container,
+            container: self.container(number),
             blockers: Side {
                 shown: sorted(blockers),
                 implied: links.blockers[at].len() - needed.len(),
+                freed: 0,
             },
             unreadable_blockers: links.unreadable_blockers[at],
             freed: Side {
                 shown: sorted(freed_ones),
                 implied: links.freed[at].len() - freed.len(),
+                freed: really_freed,
             },
             unseen_sub_tickets: self.all[at]
                 .sub_tickets
@@ -82,6 +91,22 @@ impl Tickets {
             sub_tickets,
             text_links: sorted(texts.iter().map(|&other| self.near(other, 0))),
         })
+    }
+
+    /// The Container of a known ticket. If it has no entry of its own, its state comes from the
+    /// link.
+    pub fn container(&self, number: u64) -> Option<Neighbour> {
+        let at = self.place(number)?;
+        if let Some(container) = self.links.container[at] {
+            let beyond = usize::from(self.all[container].container.is_some());
+            return Some(self.near(container, beyond));
+        }
+        let mut container = far(self.all[at].container.as_ref()?);
+        if container.state == State::Unknown && self.outlook.is_open(at) {
+            // This ticket is an open sub-ticket of it.
+            container.state = State::Container;
+        }
+        Some(container)
     }
 
     fn needed_blockers(&self, at: Place) -> &[Place] {

@@ -35,14 +35,16 @@ fn start_with(fake: &FakeGitHub, folder: &std::path::Path, now: i64, every: Dura
         let fake = fake.clone();
         GitHub::new(REPO, move |input| fake.answer(input))
     };
-    let (loading, saved) = Loading::start(Setup {
-        repo: REPO.into(),
-        github,
-        saved: Saved::new(Some(folder.into()), REPO),
-        send: Box::new(move |news| send.send(news).unwrap_or_default()),
-        now: Box::new(move || now),
+    let (loading, saved) = Loading::start_with(
+        Setup {
+            repo: REPO.into(),
+            github,
+            saved: Saved::new(Some(folder.into()), REPO),
+            send: Box::new(move |news| send.send(news).unwrap_or_default()),
+            now: Box::new(move || now),
+        },
         every,
-    });
+    );
     let mut tickets = Tickets::new(REPO);
     if let Some(saved) = saved {
         tickets.take_saved(saved.tickets, saved.closed);
@@ -63,28 +65,28 @@ impl Start {
                 .recv_timeout(Duration::from_secs(5))
                 .expect("news");
             let name = match news {
-                News::Open { open, mark } => {
+                News::Open { open, times } => {
                     self.tickets.take_open(open.tickets);
-                    self.loading.keep(&mark, &self.tickets);
+                    self.loading.keep(&times, &self.tickets);
                     "open"
                 }
-                News::AllClosed { closed, mark } => {
+                News::AllClosed { closed, times } => {
                     let AllClosed {
                         tickets,
                         older_left_out,
                         seen,
                     } = closed;
                     self.tickets.take_all_closed(tickets, older_left_out, &seen);
-                    self.loading.keep(&mark, &self.tickets);
+                    self.loading.keep(&times, &self.tickets);
                     "closed"
                 }
                 News::Refreshed {
                     open,
                     changed,
-                    mark,
+                    times,
                 } => {
                     self.tickets.take_refresh(open.tickets, changed);
-                    self.loading.keep(&mark, &self.tickets);
+                    self.loading.keep(&times, &self.tickets);
                     "refreshed"
                 }
                 News::Failed(_) => "failed",
@@ -162,13 +164,15 @@ fn closed_tickets_that_never_arrived_are_loaded_at_the_next_start() {
     let fake = FakeGitHub::new(&sent);
     let mut tickets = Tickets::new(REPO);
     tickets.take_open(vec![sent[0].clone()]);
-    let mark = Mark {
-        refreshed_at: 0,
+    let times = Times {
+        refreshed_at: Some(0),
         full_at: None,
         seen: None,
     };
     let saved = Saved::new(Some(folder.clone()), REPO);
-    saved.write(&mark, tickets.closed(), tickets.all()).unwrap();
+    saved
+        .write(&times, tickets.closed(), tickets.all())
+        .unwrap();
     let mut next = start(&fake, &folder, 10);
     assert_eq!(next.numbers(), [1]);
     assert_eq!(next.tickets.closed(), ClosedTickets::StillLoading);
@@ -200,14 +204,16 @@ fn a_lost_repository_takes_its_saved_tickets_with_it() {
     start(&fake, &folder, 0).take_two();
     assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
     let (send, news) = channel();
-    let (_loading, _) = Loading::start(Setup {
-        repo: REPO.into(),
-        github: GitHub::new(REPO, |_| Err(Problem::RepoNotFound { repo: REPO.into() })),
-        saved: Saved::new(Some(folder.clone()), REPO),
-        send: Box::new(move |news| send.send(news).unwrap_or_default()),
-        now: Box::new(|| 0),
-        every: Duration::from_secs(1_000),
-    });
+    let (_loading, _) = Loading::start_with(
+        Setup {
+            repo: REPO.into(),
+            github: GitHub::new(REPO, |_| Err(Problem::RepoNotFound { repo: REPO.into() })),
+            saved: Saved::new(Some(folder.clone()), REPO),
+            send: Box::new(move |news| send.send(news).unwrap_or_default()),
+            now: Box::new(|| 0),
+        },
+        Duration::from_secs(1_000),
+    );
     assert!(news.iter().any(|news| matches!(news, News::Failed(_))));
     assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
 }
@@ -236,19 +242,21 @@ fn a_single_ticket_arrives_or_is_none() {
 fn a_failure_of_the_closed_tickets_is_told_apart() {
     let fake = FakeGitHub::new(&as_sent(vec![open(1), closed(2)]));
     let (send, news) = channel();
-    let (_loading, _) = Loading::start(Setup {
-        repo: REPO.into(),
-        github: GitHub::new(REPO, move |input| {
-            if input.contains("CLOSED") {
-                return Err(Problem::NoNetwork { repo: REPO.into() });
-            }
-            fake.answer(input)
-        }),
-        saved: Saved::new(None, REPO),
-        send: Box::new(move |news| send.send(news).unwrap_or_default()),
-        now: Box::new(|| 0),
-        every: Duration::from_secs(1_000),
-    });
+    let (_loading, _) = Loading::start_with(
+        Setup {
+            repo: REPO.into(),
+            github: GitHub::new(REPO, move |input| {
+                if input.contains("CLOSED") {
+                    return Err(Problem::NoNetwork { repo: REPO.into() });
+                }
+                fake.answer(input)
+            }),
+            saved: Saved::new(None, REPO),
+            send: Box::new(move |news| send.send(news).unwrap_or_default()),
+            now: Box::new(|| 0),
+        },
+        Duration::from_secs(1_000),
+    );
     let (mut has_open, mut has_failed) = (false, false);
     while !(has_open && has_failed) {
         match news.recv_timeout(Duration::from_secs(5)).expect("news") {
@@ -258,4 +266,86 @@ fn a_failure_of_the_closed_tickets_is_told_apart() {
             _ => {}
         }
     }
+}
+
+#[test]
+fn nothing_is_saved_before_all_open_tickets_are_there() {
+    let folder = place("closed-only");
+    let fake = FakeGitHub::new(&as_sent(vec![open(1), closed(2)]));
+    let (send, news) = channel();
+    let (loading, _) = Loading::start_with(
+        Setup {
+            repo: REPO.into(),
+            github: GitHub::new(REPO, move |input| {
+                if input.contains("OPEN") {
+                    return Err(Problem::NoNetwork { repo: REPO.into() });
+                }
+                fake.answer(input)
+            }),
+            saved: Saved::new(Some(folder.clone()), REPO),
+            send: Box::new(move |news| send.send(news).unwrap_or_default()),
+            now: Box::new(|| 50),
+        },
+        Duration::from_secs(1_000),
+    );
+    let mut tickets = Tickets::new(REPO);
+    loop {
+        if let News::AllClosed { closed, times } =
+            news.recv_timeout(Duration::from_secs(5)).expect("news")
+        {
+            tickets.take_all_closed(closed.tickets, closed.older_left_out, &closed.seen);
+            loading.keep(&times, &tickets);
+            break;
+        }
+    }
+    assert!(
+        Saved::new(Some(folder.clone()), REPO)
+            .read(SystemTime::now())
+            .is_none()
+    );
+    // With the open ones, the file is complete.
+    tickets.take_open(as_sent(vec![open(1)]));
+    let times = Times {
+        refreshed_at: Some(50),
+        full_at: None,
+        seen: None,
+    };
+    loading.keep(&times, &tickets);
+    let saved = Saved::new(Some(folder), REPO)
+        .read(SystemTime::now())
+        .expect("a file");
+    assert_eq!((saved.times.full_at, saved.tickets.len()), (Some(50), 2));
+}
+
+#[test]
+fn many_saved_tickets_stop_the_refresh_on_its_own_too() {
+    let folder = place("many-saved");
+    let mut tickets = Tickets::new(REPO);
+    tickets.take_open(as_sent((1..=1_001).map(open).collect()));
+    let times = Times {
+        refreshed_at: Some(1),
+        full_at: Some(1),
+        seen: None,
+    };
+    let saved = Saved::new(Some(folder.clone()), REPO);
+    saved
+        .write(&times, ClosedTickets::All, tickets.all())
+        .unwrap();
+    let (send, news) = channel();
+    let (_loading, _) = Loading::start_with(
+        Setup {
+            repo: REPO.into(),
+            github: GitHub::new(REPO, |_| Err(Problem::NoNetwork { repo: REPO.into() })),
+            saved,
+            send: Box::new(move |news| send.send(news).unwrap_or_default()),
+            now: Box::new(|| 2),
+        },
+        Duration::from_millis(40),
+    );
+    let mut failures = 0;
+    while let Ok(news) = news.recv_timeout(Duration::from_millis(320)) {
+        failures += usize::from(matches!(news, News::Failed(_)));
+        assert!(failures < 2, "it refreshed on its own");
+    }
+    assert_eq!(failures, 1, "the one at the start");
 }

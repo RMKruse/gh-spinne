@@ -53,14 +53,14 @@ pub struct Row {
     pub frees: Count,
     /// Whether it became Ready through a pretence.
     pub is_new: bool,
-    pub mention: Option<Mention>,
+    pub text_link: Option<TextLink>,
     /// Whether it has a hint that is shown with the general mark.
     pub has_hint: bool,
 }
 
 /// The Text link that a row names, and how many others there are.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Mention {
+pub struct TextLink {
     pub number: u64,
     /// Whether the text names it as a blocker although GitHub does not know it.
     pub names_blocker: bool,
@@ -154,7 +154,7 @@ impl Tickets {
             state: self.outlook.states[at],
             frees: self.outlook.frees[at],
             is_new: self.is_new(at),
-            mention: self.mention(at),
+            text_link: self.text_link(at),
             has_hint: self.hints_at(at).iter().any(Hint::has_mark),
         }
     }
@@ -163,12 +163,12 @@ impl Tickets {
         self.outlook.states[at] == State::Ready && !self.really_ready[at]
     }
 
-    fn mention(&self, at: Place) -> Option<Mention> {
+    fn text_link(&self, at: Place) -> Option<TextLink> {
         let open = |&&other: &&Place| self.outlook.is_open(other);
-        let all = self.links.mentions[at].iter().filter(open);
+        let all = self.links.text_links[at].iter().filter(open);
         let named = self.named_blockers(at).next();
         let first = named.or_else(|| all.clone().next().copied())?;
-        Some(Mention {
+        Some(TextLink {
             number: self.all[first].number,
             names_blocker: named.is_some(),
             others: all.count() - 1,

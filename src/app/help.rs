@@ -3,6 +3,7 @@
 use super::look::{self, Ink, Look};
 use super::scroll::Scroll;
 use super::{Key, Sheet};
+use crate::tickets::{Reason, State};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -55,13 +56,44 @@ const ORDER: &str = "The ticket that frees the most in total comes first. A tie 
 of the sub-tickets on GitHub, then by the lowest number. Tickets In progress stand after the \
 Ready ones of the same Container.";
 
-const FLOW_MARKS: &str = "● Ready  ◐ In progress  ○ Blocked  ▣ Container  ! hint  \
-~#12 the text links to #12  ?#12 the text names #12 as a blocker, GitHub does not  \
-new became Ready through a pretence";
-
-const WEB_MARKS: &str = "● Ready  ◐ In progress  ○ Blocked  ▣ Container  ✓ closed  \
-✗ closed as not planned  ◇ pretended closed  « you came from here  \
-3 › so many tickets lie beyond";
+/// What the marks of a view mean.
+fn marks(is_flow: bool) -> String {
+    let states = [
+        (State::Ready, "Ready"),
+        (State::InProgress, "In progress"),
+        (State::Blocked, "Blocked"),
+        (State::Container, "Container"),
+    ];
+    let closed = [
+        (State::Closed(Reason::Completed), "closed"),
+        (State::Closed(Reason::NotPlanned), "closed as not planned"),
+        (State::PretendedClosed, "pretended closed"),
+    ];
+    let only_web = if is_flow { &[][..] } else { &closed };
+    let mut all: Vec<String> = (states.iter().chain(only_web))
+        .map(|&(state, name)| format!("{} {name}", look::mark(state)))
+        .collect();
+    let others = if is_flow {
+        [
+            format!("{} hint", look::HINT),
+            format!("{}#12 the text links to #12", look::TEXT_LINK),
+            format!(
+                "{}#12 the text names #12 as a blocker, GitHub does not",
+                look::NAMES_BLOCKER
+            ),
+            format!("{} became Ready through a pretence", look::NEW),
+        ]
+        .to_vec()
+    } else {
+        [
+            format!("{} you came from here", look::CAME_FROM),
+            format!("3 {} so many tickets lie beyond", look::BEYOND),
+        ]
+        .to_vec()
+    };
+    all.extend(others);
+    all.join("  ")
+}
 
 impl Help {
     pub fn new(is_flow: bool) -> Self {
@@ -112,8 +144,8 @@ impl Help {
                 first = false;
             }
         }
-        let marks = if self.is_flow { FLOW_MARKS } else { WEB_MARKS };
-        for (head, text) in [("Order of the tickets", ORDER), ("Marks", marks)] {
+        let marks = marks(self.is_flow);
+        for (head, text) in [("Order of the tickets", ORDER), ("Marks", &marks)] {
             lines.push(Line::default());
             lines.push(Line::styled(head, look.bold(Ink::Plain)));
             lines.extend(look::wrap(text, columns).into_iter().map(Line::from));

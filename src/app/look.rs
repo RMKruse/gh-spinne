@@ -1,6 +1,6 @@
 //! All colours and marks, and how text is made to fit. Nothing else knows about `NO_COLOR`.
 
-use crate::tickets::{Hint, Mention, Reason, State};
+use crate::tickets::{Hint, Reason, State, TextLink};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
@@ -89,17 +89,20 @@ impl Look {
     }
 
     /// `~#12 +2`, or `?#12` if the text names a blocker GitHub does not know.
-    pub fn mention(self, mention: &Mention) -> Span<'static> {
-        let (mark, ink) = if mention.names_blocker {
+    pub fn text_link(self, text_link: &TextLink) -> Span<'static> {
+        let (mark, ink) = if text_link.names_blocker {
             (NAMES_BLOCKER, Ink::Hint)
         } else {
             (TEXT_LINK, Ink::Quiet)
         };
-        let others = match mention.others {
+        let others = match text_link.others {
             0 => String::new(),
             others => format!(" +{others}"),
         };
-        Span::styled(format!("{mark}#{}{others}", mention.number), self.ink(ink))
+        Span::styled(
+            format!("{mark}#{}{others}", text_link.number),
+            self.ink(ink),
+        )
     }
 
     /// The sentence of a hint, with the mark it has in the row.
@@ -171,6 +174,21 @@ pub fn shorten(text: &str, columns: usize) -> String {
     short.truncate(kept);
     short.push('…');
     short
+}
+
+/// The end of a name in at most this many columns, with "…" in front if something is missing.
+pub fn shorten_start(name: &str, columns: usize) -> String {
+    if name.width() <= columns {
+        return name.into();
+    }
+    let mut start = name.char_indices().rev().nth(columns.saturating_sub(2));
+    let start = start.take().map_or(0, |(at, _)| at);
+    format!("…{}", &name[start..])
+}
+
+/// The last line of a list that goes on below.
+pub fn more(hidden: usize) -> String {
+    format!("{MORE} {hidden} more")
 }
 
 /// Breaks a text into lines of at most this many columns, at blanks where possible. Its own line
@@ -328,6 +346,12 @@ mod tests {
         assert_eq!(shorten("日本語のチケット", 6), "日本…");
         assert_eq!(shorten("abc", 0), "");
         assert_eq!(shorten("a\tb\r\u{1b}[31m", 20), "a    b[31m");
+    }
+
+    #[test]
+    fn a_long_name_keeps_its_end() {
+        assert_eq!(shorten_start("other/repo#12", 13), "other/repo#12");
+        assert_eq!(shorten_start("other/repo#12", 8), "…repo#12");
     }
 
     #[test]

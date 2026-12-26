@@ -51,15 +51,9 @@ pub fn facts(tickets: &Tickets, number: u64, columns: usize) -> Vec<Line<'static
         facts.push(ticket.labels.join(", "));
     }
     facts.extend(ticket.milestone.clone());
-    if let Some(container) = &ticket.container {
-        let state = match container.name.elsewhere {
-            None if tickets.ticket(container.name.number).is_some() => {
-                tickets.state(container.name.number)
-            }
-            _ if container.standing.is_open() => State::Container,
-            _ => State::Closed(Reason::Completed),
-        };
-        facts.push(format!("part of {} {}", look::mark(state), container.name));
+    if let Some(container) = tickets.container(number) {
+        let mark = look::mark(container.state);
+        facts.push(format!("part of {mark} {}", container.name));
     }
     plain(&facts.join(" · "), columns)
 }
@@ -122,7 +116,7 @@ pub fn links(tickets: &Tickets, look: Look, number: u64, columns: usize) -> Vec<
     lines
 }
 
-/// The names of blockers, without one that needs no mention.
+/// The names of blockers, without one that is known anyway.
 pub fn names(waits: &Waits, without: Option<u64>) -> String {
     let without = without.map(Name::here);
     let others = waits

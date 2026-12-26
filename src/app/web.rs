@@ -12,18 +12,21 @@ use std::ops::Range;
 pub struct Web {
     centre: Centre,
     around: Neighbours,
+    /// Whether the centre is closed, for real or pretended.
+    is_over: bool,
     /// The centres before this one, the first one first.
     trail: Vec<u64>,
     side: Side,
     /// The place on that side, and who stands there.
     at: usize,
     who: Option<Name>,
-    scrolls: [Scroll; 4],
+    /// One for each side.
+    scrolls: [Scroll; 6],
     detail: Scroll,
     /// The rows of the detail area, when it was last drawn.
     page: usize,
-    /// How many columns of tickets each of the two panels has, when it was last drawn.
-    grid: [usize; 2],
+    /// How many columns of tickets each side has, when it was last drawn.
+    columns: [usize; 6],
 }
 
 /// The ticket in the middle.
@@ -60,14 +63,15 @@ impl Web {
                 has_failed: false,
             },
             around: Neighbours::default(),
+            is_over: false,
             trail: vec![],
             side: Side::Centre,
             at: 0,
             who: None,
-            scrolls: [Scroll::default(); 4],
+            scrolls: [Scroll::default(); 6],
             detail: Scroll::default(),
             page: 1,
-            grid: [1; 2],
+            columns: [1; 6],
         };
         web.settle(number, None, tickets);
         web
@@ -87,9 +91,15 @@ impl Web {
             link,
             has_failed: false,
         };
-        self.around = tickets.neighbours(number).unwrap_or_default();
-        self.scrolls = [Scroll::default(); 4];
+        self.look_around(tickets);
+        self.scrolls = [Scroll::default(); 6];
         self.choose(Side::Centre, 0);
+    }
+
+    fn look_around(&mut self, tickets: &Tickets) {
+        let number = self.centre.number;
+        self.around = tickets.neighbours(number).unwrap_or_default();
+        self.is_over = tickets.ticket(number).is_some() && tickets.state(number).is_closed();
     }
 
     /// The tickets have changed. Says so if the centre is gone, and fails if no earlier centre is
@@ -98,7 +108,7 @@ impl Web {
         let number = self.centre.number;
         if tickets.ticket(number).is_some() {
             self.centre.link = None;
-            self.around = tickets.neighbours(number).unwrap_or_default();
+            self.look_around(tickets);
             self.find_again();
             return Ok(None);
         }
@@ -106,13 +116,22 @@ impl Web {
             return Ok(None);
         }
         let gone = format!("#{number} no longer exists here");
+        if self.step_back(tickets) {
+            Ok(Some(gone))
+        } else {
+            Err(gone)
+        }
+    }
+
+    /// Goes to the nearest centre before this one that still exists, if there is one.
+    fn step_back(&mut self, tickets: &Tickets) -> bool {
         while let Some(before) = self.trail.pop() {
             if tickets.ticket(before).is_some() {
                 self.settle(before, None, tickets);
-                return Ok(Some(gone));
+                return true;
             }
         }
-        Err(gone)
+        false
     }
 
     /// The selection stays on its ticket. If that is gone, it moves to the next one on that side,
@@ -184,14 +203,10 @@ impl Web {
             Key::Esc => return Some(Reply::ToFlow),
             Key::Backspace => {
                 let left = self.centre.number;
-                while let Some(before) = self.trail.pop() {
-                    if tickets.ticket(before).is_some() {
-                        self.settle(before, None, tickets);
-                        self.point_at(left);
-                        return None;
-                    }
+                if !self.step_back(tickets) {
+                    return Some(Reply::ToFlow);
                 }
-                return Some(Reply::ToFlow);
+                self.point_at(left);
             }
             Key::Enter => return self.move_centre(tickets),
             Key::Char(' ') => return Some(Reply::Say("Space works in the Flow".into())),
@@ -278,11 +293,7 @@ impl Web {
 
     /// In the panels, tickets stand in columns, row by row.
     fn arrow_in_panel(&mut self, key: Key, last: usize) {
-        let (panel, other) = match self.side {
-            Side::SubTickets => (0, Side::TextLinks),
-            _ => (1, Side::SubTickets),
-        };
-        let columns = self.grid[panel];
+        let columns = self.columns[self.side as usize];
         let (row, column) = (self.at / columns, self.at % columns);
         match key {
             Key::Up if row == 0 => self.choose(Side::Centre, 0),
@@ -294,27 +305,26 @@ impl Web {
             Key::Right if column + 1 < columns && self.at < last => {
                 self.choose(self.side, self.at + 1);
             }
-            Key::Right if panel == 0 => self.cross(row, other, 0),
-            Key::Left if panel == 1 => self.cross(row, other, self.grid[0] - 1),
+            Key::Right if self.side == Side::SubTickets => self.cross(row, Side::TextLinks),
+            Key::Left if self.side == Side::TextLinks => self.cross(row, Side::SubTickets),
             _ => {}
         }
     }
 
-    /// Crosses to the other panel, to the ticket at the same height.
-    fn cross(&mut self, row: usize, to: Side, column: usize) {
-        let count = self.on(to).len();
-        if count == 0 {
+    /// Crosses to the other panel, to the ticket at the same height that is next to the edge.
+    fn cross(&mut self, row: usize, to: Side) {
+        let Some(last) = self.on(to).len().checked_sub(1) else {
             return;
-        }
-        let (from, to_panel) = if to == Side::TextLinks {
-            (0, 1)
-        } else {
-            (1, 0)
         };
-        let height = row.saturating_sub(self.scrolls[2 + from].top);
-        let row = self.scrolls[2 + to_panel].top + height;
-        let row = row.min((count - 1) / self.grid[to_panel]);
-        self.choose(to, (row * self.grid[to_panel] + column).min(count - 1));
+        let columns = self.columns[to as usize];
+        let height = row.saturating_sub(self.scrolls[self.side as usize].top);
+        let row = (self.scrolls[to as usize].top + height).min(last / columns);
+        let column = if to == Side::SubTickets {
+            columns - 1
+        } else {
+            0
+        };
+        self.choose(to, (row * columns + column).min(last));
     }
 
     // ---------- drawing ----------
@@ -447,11 +457,7 @@ impl Web {
         look: Look,
     ) {
         let is_left = side == Side::Blockers;
-        let (ink, scroll) = if is_left {
-            (Ink::Blocker, 0)
-        } else {
-            (Ink::Freed, 1)
-        };
+        let ink = if is_left { Ink::Blocker } else { Ink::Freed };
         let area = if is_left { frame.left } else { frame.right };
         let heading = self.heading(side);
         if heading.is_empty() {
@@ -470,7 +476,7 @@ impl Web {
         let text = fit_parts(&heading, columns).unwrap_or_default();
         buffer.set_string(area.x, start - 1, text, look.bold(ink));
         let wanted = self.wanted(side);
-        let seen = self.scrolls[scroll].show(count, shown.into(), wanted);
+        let seen = self.scrolls[side as usize].show(count, shown.into(), wanted);
         let last = start + seen.len() as u16;
         for (y, at) in (start..).zip(seen.clone()) {
             let neighbour = &self.on(side)[at];
@@ -491,7 +497,7 @@ impl Web {
             }
         }
         if seen.end < count && y_is_free(last, start, shown) {
-            let more = format!("{} {} more", look::MORE, count - seen.end);
+            let more = look::more(count - seen.end);
             buffer.set_string(area.x, last, more, look.ink(Ink::Quiet));
         }
         if !seen.is_empty() {
@@ -546,13 +552,8 @@ impl Web {
         // A long name of another repository loses its start, never its number.
         let used: usize = left.iter().chain(&right).map(Span::width).sum();
         let room = columns.saturating_sub(used + 4);
-        if name.len() > room && neighbour.name.elsewhere.is_some() {
-            let end = name
-                .char_indices()
-                .rev()
-                .nth(room.saturating_sub(2))
-                .map_or(0, |(at, _)| at);
-            name = format!("…{}", &name[end..]);
+        if neighbour.name.elsewhere.is_some() {
+            name = look::shorten_start(&name, room);
         }
         left.push(look.mark(neighbour.state));
         left.push(Span::styled(
@@ -584,6 +585,13 @@ impl Web {
         let shown = self.on(side);
         let closed = shown.iter().filter(|other| other.state.is_closed()).count();
         let open = shown.len() - closed;
+        let (unreadable, implied) = match side {
+            Side::Blockers => (
+                self.around.unreadable_blockers,
+                self.around.blockers.implied,
+            ),
+            _ => (0, self.around.freed.implied),
+        };
         let mut parts = vec![];
         let mut add = |count: usize, words: &str| {
             if count > 0 {
@@ -591,28 +599,45 @@ impl Web {
             }
         };
         match side {
-            Side::Blockers | Side::Freed => {
-                let (now, before, implied) = match side {
-                    Side::Blockers => ("Waits for", "Waited for", self.around.blockers.implied),
-                    _ => ("Frees", "Freed", self.around.freed.implied),
+            Side::Blockers | Side::Freed if shown.is_empty() && unreadable == 0 => {}
+            // The centre is closed, so nothing waits any more.
+            Side::Blockers | Side::Freed if self.is_over || open + unreadable == 0 => {
+                let before = if side == Side::Freed {
+                    "Freed"
+                } else {
+                    "Waited for"
                 };
-                let unreadable = match side {
-                    Side::Blockers => self.around.unreadable_blockers,
-                    _ => 0,
+                add(unreadable, "you cannot see");
+                add(if open > 0 { closed } else { 0 }, "closed");
+                add(implied, "implied");
+                parts.insert(0, format!("{before} {}", shown.len()));
+            }
+            Side::Blockers => {
+                add(unreadable, "you cannot see");
+                add(closed, "closed");
+                add(implied, "implied");
+                if open > 0 {
+                    parts.insert(0, format!("Waits for {open}"));
+                } else {
+                    parts[0].insert_str(0, "Waits for ");
+                }
+            }
+            Side::Freed => {
+                let freed = self.around.freed.freed;
+                let waits = if open - freed == 1 {
+                    "only waits"
+                } else {
+                    "only wait"
                 };
-                match (open, closed, unreadable) {
-                    (0, 0, 0) => return parts,
-                    (0, 0, _) => parts.push(format!("{now} {unreadable} you cannot see")),
-                    (0, _, 0) => parts.push(format!("{before} {closed}")),
-                    _ => {
-                        add(unreadable, "you cannot see");
-                        add(closed, "closed");
-                        parts.insert(0, format!("{now} {open}"));
-                    }
-                }
-                if implied > 0 {
-                    parts.push(format!("{implied} implied"));
-                }
+                add(open - freed, waits);
+                add(closed, "closed");
+                add(implied, "implied");
+                let freed = if freed == 0 {
+                    "nothing".into()
+                } else {
+                    freed.to_string()
+                };
+                parts.insert(0, format!("Frees {freed}"));
             }
             Side::SubTickets => {
                 let unseen = self.around.unseen_sub_tickets;
@@ -639,10 +664,10 @@ impl Web {
         look: Look,
     ) {
         let is_text = side == Side::TextLinks;
-        let (ink, across, down, joint, panel) = if is_text {
-            (Ink::Quiet, "┄", "┊", "┴", 1)
+        let (ink, across, down) = if is_text {
+            (Ink::Quiet, "┄", "┊")
         } else {
-            (Ink::Belongs, "─", "│", "┴", 0)
+            (Ink::Belongs, "─", "│")
         };
         let join = if is_text {
             frame.centre.right() - 3
@@ -654,7 +679,7 @@ impl Web {
         }
         let line = across.repeat(area.width.into());
         buffer.set_string(area.x, area.y, line, look.ink(ink));
-        buffer.set_string(join, area.y, joint, look.ink(ink));
+        buffer.set_string(join, area.y, "┴", look.ink(ink));
         // Left of the joint if there is room, otherwise right of it.
         let parts = self.heading(side);
         let before = usize::from(join.saturating_sub(area.x + 3));
@@ -675,7 +700,7 @@ impl Web {
 
         let width = usize::from(area.width);
         let columns = ((width + 2) / 30).max(1);
-        self.grid[panel] = columns;
+        self.columns[side as usize] = columns;
         let column = (width + 2) / columns;
         let count = self.on(side).len();
         let rows = usize::from(area.height - 1);
@@ -684,7 +709,7 @@ impl Web {
         } else {
             0..0
         };
-        let seen = self.scrolls[2 + panel].show(count.div_ceil(columns), rows, wanted);
+        let seen = self.scrolls[side as usize].show(count.div_ceil(columns), rows, wanted);
         for (y, row) in (area.y + 1..).zip(seen.clone()) {
             for at in row * columns..((row + 1) * columns).min(count) {
                 let x = area.x + (at % columns * column) as u16;
@@ -697,7 +722,7 @@ impl Web {
         }
         let hidden = count.saturating_sub(seen.end * columns);
         if hidden > 0 && seen.len() < rows {
-            let more = format!("{} {hidden} more", look::MORE);
+            let more = look::more(hidden);
             buffer.set_string(area.x, area.bottom() - 1, more, look.ink(Ink::Quiet));
         }
     }
@@ -752,16 +777,17 @@ struct Frame {
 
 impl Frame {
     fn new(area: Rect) -> Self {
-        let titles = match area.height {
-            ..14 => 1,
-            14..20 => 2,
-            _ => 3,
-        };
+        // In a low window the box touches what stands above and below it.
+        let is_low = area.height < 14;
         let width = (area.width * 3 / 10).clamp(22, 40);
-        let y = area.y + 2 + (area.height.saturating_sub(11)) / 4;
-        let centre = Rect::new(area.x + (area.width - width) / 2, y, width, 3 + titles);
+        let above = if is_low {
+            1
+        } else {
+            2 + (area.height - 11) / 4
+        };
+        let centre = Rect::new(area.x + (area.width - width) / 2, area.y + above, width, 6);
         let gap = u16::from(area.width >= 80);
-        let panels = centre.bottom() + 1;
+        let panels = centre.bottom() + u16::from(!is_low);
         let height = panels - area.y - 1;
         // Beside the box stand an arrow of two signs and the line that joins all entries.
         let left = centre.x - area.x - gap - 4;

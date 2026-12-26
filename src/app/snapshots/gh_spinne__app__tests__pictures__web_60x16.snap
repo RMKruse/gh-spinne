@@ -4,12 +4,12 @@ expression: plain.picture()
 ---
 owner/repo   ● 6 Ready   ◐ 2 In progress   ○ 10 Blocked
                    ▣ #10 Map: first release
-                     │
-Waits for 2        ┏━━━━━━━━━━━━━━━━━━━━┓
-    ● #12 Cho… ─╮  ┃ ○ #15  Blocked     ┃   Frees 1
-2 › ○ #14 Wri… ─┴─▸┃ Compare both read… ┃─▸ ○ #16 Publish t…
+                   ┏━━━━━━━━━━━━━━━━━━━━┓
+Waits for 2        ┃ ○ #15  Blocked     ┃
+    ● #12 Cho… ─╮  ┃ Compare both       ┃   Frees 1
+2 › ○ #14 Wri… ─┴─▸┃ readers            ┃─▸ ○ #16 Publish t…
+                   ┃                    ┃
                    ┗━━━━━━━━━━━━━━━━━━━━┛
-
 
 
 

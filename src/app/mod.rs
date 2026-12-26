@@ -10,11 +10,12 @@ mod scroll;
 mod search;
 #[cfg(test)]
 mod tests;
+mod typing;
 mod web;
 
 use crate::loading::News;
 use crate::loading::github::AllClosed;
-use crate::loading::saved::{Content, Mark};
+use crate::loading::saved::{Content, Times};
 use crate::problem::Problem;
 use crate::tickets::{Name, Tickets};
 use bars::Status;
@@ -22,7 +23,7 @@ use flow::Flow;
 use help::Help;
 use jiff::ZonedDateTime;
 use limit::LimitList;
-use look::{CHOSEN, Ink, Look, MORE};
+use look::{CHOSEN, Ink, Look};
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -64,8 +65,8 @@ pub enum Wish {
     Refresh,
     Fetch(u64),
     Browse(Name, String),
-    /// The tickets that came with this mark are taken in and can be saved.
-    Keep(Mark),
+    /// The tickets that came with these times are taken in and can be saved.
+    Keep(Times),
     Quit,
     End(Problem),
 }
@@ -138,7 +139,7 @@ impl App {
         };
         if let Some(saved) = saved {
             app.tickets.take_saved(saved.tickets, saved.closed);
-            app.status.updated = Some(saved.mark.refreshed_at);
+            app.status.updated = saved.times.refreshed_at;
             app.first_load = None;
             app.flow.update(&app.tickets);
         }
@@ -159,22 +160,22 @@ impl App {
                 }
             }
             News::Refreshing => self.status.is_refreshing = true,
-            News::Open { open, mark } => {
+            News::Open { open, times } => {
                 self.tickets.also_called(&open.repo);
                 self.tickets.take_open(open.tickets);
                 self.first_load = None;
-                return self.taken(mark);
+                return self.taken(times);
             }
             News::Refreshed {
                 open,
                 changed,
-                mark,
+                times,
             } => {
                 self.tickets.also_called(&open.repo);
                 self.tickets.take_refresh(open.tickets, changed);
-                return self.taken(mark);
+                return self.taken(times);
             }
-            News::AllClosed { closed, mark } => {
+            News::AllClosed { closed, times } => {
                 let AllClosed {
                     tickets,
                     older_left_out,
@@ -186,7 +187,7 @@ impl App {
                 if self.first_load.is_none() {
                     self.changed();
                 }
-                return Some(Wish::Keep(mark));
+                return Some(Wish::Keep(times));
             }
             News::Failed(problem) => {
                 if self.first_load.is_some() || problem.loses_repository() {
@@ -214,21 +215,21 @@ impl App {
                 let why = format!("#{number} could not be loaded: {}", problem.short());
                 self.not_there(number, why);
             }
-            News::NoBrowser(address) => self.message = Some(address),
+            News::Browsed(result) => self.message = result.err().or(self.message.take()),
         }
         None
     }
 
     /// The open tickets have arrived.
-    fn taken(&mut self, mark: Mark) -> Option<Wish> {
+    fn taken(&mut self, times: Times) -> Option<Wish> {
         self.status = Status {
-            updated: Some(mark.refreshed_at),
+            updated: times.refreshed_at,
             is_refreshing: false,
             failed: None,
             closed_failed: self.status.closed_failed.take(),
         };
         self.changed();
-        Some(Wish::Keep(mark))
+        Some(Wish::Keep(times))
     }
 
     /// The tickets have changed.
@@ -490,7 +491,7 @@ fn draw_input(area: Rect, buffer: &mut Buffer, look: Look, name: &str, typed: &s
 /// Says in the last row how many entries are hidden below.
 fn draw_more(area: Rect, buffer: &mut Buffer, look: Look, hidden: usize) {
     if hidden > 0 {
-        let text = format!("{MORE} {hidden} more");
+        let text = look::more(hidden);
         buffer.set_string(area.x, area.bottom() - 1, text, look.ink(Ink::Quiet));
     }
 }

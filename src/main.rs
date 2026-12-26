@@ -11,7 +11,7 @@ use app::{App, Wish};
 use jiff::{Timestamp, ZonedDateTime};
 use loading::github::GitHub;
 use loading::saved::{self, Saved};
-use loading::{EVERY, Loading, News, PATIENCE, Setup, call};
+use loading::{Loading, News, Setup};
 use problem::Problem;
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEvent};
@@ -117,17 +117,13 @@ fn hold_the_terminal_on_a_panic() {
 fn run(mut terminal: DefaultTerminal, repo: String) -> Result<(), Problem> {
     let (send, queue) = mpsc::channel();
     let news = send.clone();
-    let asked = repo.clone();
     let (loading, saved) = Loading::start(Setup {
-        github: GitHub::new(&repo, move |input: &str| {
-            call::graphql(&asked, input, PATIENCE)
-        }),
+        github: GitHub::through_gh(&repo),
         saved: Saved::new(saved::folder(), &repo),
         repo: repo.clone(),
         // The queue is gone only when the tool ends.
         send: Box::new(move |entry| _ = news.send(Entry::News(entry))),
         now: Box::new(|| Timestamp::now().as_second()),
-        every: EVERY,
     });
     thread::spawn(move || read_keys(&send));
     let mut app = App::new(&repo, saved, Look::from_environment());
@@ -140,7 +136,7 @@ fn run(mut terminal: DefaultTerminal, repo: String) -> Result<(), Problem> {
                 Some(Wish::Refresh) => loading.refresh(),
                 Some(Wish::Fetch(number)) => loading.fetch(number),
                 Some(Wish::Browse(name, address)) => loading.browse(&name, address),
-                Some(Wish::Keep(mark)) => loading.keep(&mark, app.tickets()),
+                Some(Wish::Keep(times)) => loading.keep(&times, app.tickets()),
                 Some(Wish::Quit) => return Ok(()),
                 Some(Wish::End(problem)) => return Err(problem),
             }

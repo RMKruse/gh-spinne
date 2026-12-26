@@ -15,13 +15,15 @@ pub struct Outlook {
     /// The open tickets in front of a ticket: its blockers and its sub-tickets.
     waits: Vec<Vec<Place>>,
     leads_to: Vec<Vec<Place>>,
+    /// Whether a blocker in front of a ticket is open, known or not. Its sub-tickets do not block.
+    pub has_open_blocker: Vec<bool>,
     /// Whether something unreadable, unloaded or elsewhere stands in front of a ticket as well.
     waits_unseen: Vec<bool>,
     open_subs: Vec<usize>,
     pub cycles: Vec<Vec<Place>>,
     in_cycle: Vec<bool>,
-    /// In a cycle or behind one.
-    stuck: Vec<bool>,
+    /// In a cycle or behind one, so that it never counts.
+    behind_cycle: Vec<bool>,
     step: Vec<usize>,
     pub frees: Vec<Count>,
     needed: Vec<OnceCell<Vec<Place>>>,
@@ -47,10 +49,11 @@ impl Outlook {
         let mut outlook = Outlook {
             waits: vec![vec![]; count],
             leads_to: vec![vec![]; count],
+            has_open_blocker: vec![false; count],
             waits_unseen: vec![false; count],
             open_subs: vec![0; count],
             in_cycle: vec![false; count],
-            stuck: vec![false; count],
+            behind_cycle: vec![false; count],
             step: vec![0; count],
             needed: vec![OnceCell::new(); count],
             ..Outlook::default()
@@ -63,7 +66,7 @@ impl Outlook {
         for &at in outlook.cycles.iter().flatten() {
             outlook.in_cycle[at] = true;
         }
-        outlook.find_stuck();
+        outlook.find_behind_cycles();
         outlook.count_steps();
         let mut seen = vec![usize::MAX; count];
         outlook.frees = (0..count)
@@ -98,9 +101,10 @@ impl Outlook {
         }
         let open_subs = links.subs[at].iter().filter(|&&sub| is_open(sub));
         self.open_subs[at] = open_subs.count() + links.unseen_open_subs[at];
-        let blockers = links.blockers[at].iter().filter(|&&b| is_open(b)).count();
         let unseen_blocker = links.unreadable_blockers[at] > 0
             || links.far_blockers[at].iter().any(|b| b.standing.is_open());
+        self.has_open_blocker[at] =
+            unseen_blocker || links.blockers[at].iter().any(|&b| is_open(b));
         self.waits_unseen[at] = unseen_blocker || links.unseen_open_subs[at] > 0;
         self.waits[at] = links
             .waits(at)
@@ -114,23 +118,23 @@ impl Outlook {
             State::Container
         } else if !ticket.assignees.is_empty() {
             State::InProgress
-        } else if blockers > 0 || unseen_blocker {
+        } else if self.has_open_blocker[at] {
             State::Blocked
         } else {
             State::Ready
         }
     }
 
-    fn find_stuck(&mut self) {
+    fn find_behind_cycles(&mut self) {
         let mut next: Vec<Place> = self.cycles.iter().flatten().copied().collect();
         while let Some(at) = next.pop() {
-            if !std::mem::replace(&mut self.stuck[at], true) {
+            if !std::mem::replace(&mut self.behind_cycle[at], true) {
                 next.extend(&self.leads_to[at]);
             }
         }
     }
 
-    /// The longest chain in front of each ticket. Tickets that are stuck have none.
+    /// The longest chain in front of each ticket. Tickets in a cycle or behind one have none.
     fn count_steps(&mut self) {
         let mut missing: Vec<usize> = self.waits.iter().map(Vec::len).collect();
         let mut next: Vec<Place> = (0..missing.len()).filter(|&at| missing[at] == 0).collect();
@@ -162,13 +166,12 @@ impl Outlook {
         let mut next = vec![from];
         while let Some(at) = next.pop() {
             for &behind in &self.leads_to[at] {
-                if self.stuck[behind] || seen[behind] == from {
+                if self.behind_cycle[behind] || seen[behind] == from {
                     continue;
                 }
                 seen[behind] = from;
                 next.push(behind);
-                let own = usize::from(links.container[from] == Some(behind));
-                if self.open_subs[behind] == own {
+                if self.has_no_other_sub(behind, from, links) {
                     let at_once = self.waits[behind] == [from] && !self.waits_unseen[behind];
                     found(behind, at_once);
                 }
@@ -192,6 +195,18 @@ impl Outlook {
         (at_once, later)
     }
 
+    /// Whether closing one ticket frees another that waits for it directly.
+    pub fn is_freed_by(&self, from: Place, waiting: Place, links: &Links) -> bool {
+        self.leads_to[from].contains(&waiting)
+            && !self.behind_cycle[waiting]
+            && self.has_no_other_sub(waiting, from, links)
+    }
+
+    /// Whether a ticket has no open sub-ticket besides this one.
+    fn has_no_other_sub(&self, at: Place, besides: Place, links: &Links) -> bool {
+        self.open_subs[at] == usize::from(links.container[besides] == Some(at))
+    }
+
     /// The order of tickets: the one that frees the most first, then as on GitHub, then the
     /// lowest number. A place in the list stands for the number, because the list is sorted.
     pub fn rank(&self, at: Place, links: &Links) -> impl Ord + use<> {
@@ -202,15 +217,6 @@ impl Outlook {
             container.map_or(0, |_| links.position[at]),
             at,
         )
-    }
-
-    /// Whether anything in front of a ticket blocks it. Its sub-tickets do not.
-    pub fn has_open_blocker(&self, at: Place, links: &Links) -> bool {
-        links.unreadable_blockers[at] > 0
-            || links.far_blockers[at].iter().any(|b| b.standing.is_open())
-            || links.blockers[at]
-                .iter()
-                .any(|&blocker| self.is_open(blocker))
     }
 
     pub fn is_open(&self, at: Place) -> bool {
@@ -227,19 +233,29 @@ impl Outlook {
         if blockers.is_empty() {
             return vec![];
         }
+        // One of several sub-tickets does not free its Container, so no way through it counts.
+        let frees_it =
+            |front: &Place, count: usize| links.container[*front] != Some(at) || count == 1;
         // Between open tickets only a way through open tickets counts, because a closed one
         // would hide a real blocker.
         let through_open = if self.is_open(at) {
+            let open_subs = self.open_subs[at];
+            let fronts = self.waits[at].iter().copied();
             ancestors(
-                &self.waits[at],
+                fronts.filter(|front| frees_it(front, open_subs)).collect(),
                 |other| self.waits[other].clone(),
                 |other| self.in_cycle[other],
             )
         } else {
             BTreeSet::new()
         };
+        let subs = links.subs[at].len();
         let through_any = ancestors(
-            &links.waits(at),
+            links
+                .waits(at)
+                .into_iter()
+                .filter(|front| frees_it(front, subs))
+                .collect(),
             |other| links.waits(other),
             |other| links.in_ring[other],
         );
@@ -257,15 +273,14 @@ impl Outlook {
     }
 }
 
-/// Everything in front of the given tickets, reached without passing through a ring. Inside a
+/// Everything in front of the first tickets in `next`, reached without passing through a ring. Inside a
 /// ring every link would follow from the others, and all of them would vanish.
 fn ancestors(
-    of: &[Place],
+    mut next: Vec<Place>,
     waits: impl Fn(Place) -> Vec<Place>,
     in_ring: impl Fn(Place) -> bool,
 ) -> BTreeSet<Place> {
     let mut found = BTreeSet::new();
-    let mut next = of.to_vec();
     let mut passed = BTreeSet::new();
     while let Some(at) = next.pop() {
         if in_ring(at) || !passed.insert(at) {

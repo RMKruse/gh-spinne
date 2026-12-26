@@ -3,7 +3,7 @@
 use super::look::{self, CHOSEN, Ink, Look};
 use super::scroll::Scroll;
 use super::{Key, detail};
-use crate::tickets::{ClosedTickets, Frees, Limit, Row, StartList, Tickets};
+use crate::tickets::{ClosedTickets, Frees, Limit, Row, StartList, State, Tickets};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -337,7 +337,7 @@ impl Flow {
             let rows_below = count(|entry| matches!(entry, Entry::Row(..)));
             let others = count(|entry| !matches!(entry, Entry::Blank));
             let more = if rows_below > 0 { rows_below } else { others };
-            let text = format!("  {} {more} more", look::MORE);
+            let text = format!("  {}", look::more(more));
             buffer.set_string(area.x, area.bottom() - 1, text, look.ink(Ink::Quiet));
         }
     }
@@ -371,7 +371,8 @@ impl Flow {
             Entry::Blocked => {
                 let blocked = self.list.blocked;
                 let are = if blocked == 1 { "is" } else { "are" };
-                Line::from(format!("○ {blocked} more {are} Blocked"))
+                let mark = look::mark(State::Blocked);
+                Line::from(format!("{mark} {blocked} more {are} Blocked"))
             }
             Entry::Cycle(at) => {
                 let line = look.hint(&self.list.cycles[at]);
@@ -398,7 +399,10 @@ impl Flow {
                 look.ink(Ink::Hint),
             ));
         }
-        let name = Span::styled(format!("▣ {} ", heading.name), style);
+        let name = Span::styled(
+            format!("{} {} ", look::mark(State::Container), heading.name),
+            style,
+        );
         look::row(
             vec![name],
             Span::styled(heading.title.as_str(), style),
@@ -428,8 +432,8 @@ impl Flow {
                 look.bold(Ink::Hint),
             ));
         }
-        if let Some(mention) = &row.mention {
-            right.extend([Span::raw(" "), look.mention(mention)]);
+        if let Some(text_link) = &row.text_link {
+            right.extend([Span::raw(" "), look.text_link(text_link)]);
         }
         let count = |count: usize| match count {
             0 => format!("{:>6}", "·"),
@@ -466,11 +470,7 @@ impl Flow {
                 self.limit_values()
             );
         }
-        let closed = tickets
-            .all()
-            .iter()
-            .filter(|t| !t.standing.is_open())
-            .count();
+        let closed = tickets.closed_count();
         if closed < tickets.all().len() {
             return match (tickets.pretended().is_empty(), blocked) {
                 (false, _) => "Nothing left to start. u undoes the last pretence.".into(),
@@ -519,7 +519,7 @@ impl Flow {
                 .count();
             let more = match freed {
                 0 => format!("  {} more text", look::MORE),
-                freed => format!("  {} {freed} more", look::MORE),
+                freed => format!("  {}", look::more(freed)),
             };
             buffer.set_string(area.x, area.bottom() - 1, more, look.ink(Ink::Quiet));
         }

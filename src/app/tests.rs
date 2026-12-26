@@ -20,9 +20,9 @@ fn now() -> ZonedDateTime {
     Timestamp::from_second(NOW).unwrap().to_zoned_datetime(zone)
 }
 
-fn mark_at(refreshed_at: i64) -> Mark {
-    Mark {
-        refreshed_at,
+fn times_at(refreshed_at: i64) -> Times {
+    Times {
+        refreshed_at: Some(refreshed_at),
         full_at: Some(refreshed_at),
         seen: Some(String::new()),
     }
@@ -70,7 +70,7 @@ impl Window {
         };
         self.news(News::Open {
             open,
-            mark: mark_at(NOW),
+            times: times_at(NOW),
         });
     }
 
@@ -82,7 +82,7 @@ impl Window {
         };
         self.news(News::AllClosed {
             closed,
-            mark: mark_at(NOW),
+            times: times_at(NOW),
         });
     }
 
@@ -95,7 +95,7 @@ impl Window {
         self.news(News::Refreshed {
             open,
             changed,
-            mark: mark_at(NOW),
+            times: times_at(NOW),
         });
     }
 
@@ -724,6 +724,64 @@ mod the_web {
     }
 
     #[test]
+    fn the_heading_counts_only_what_is_freed() {
+        let heading = |made: Vec<MadeUp>, number: u64| {
+            let mut window = Window::with(as_sent(made), 120, 36);
+            window.press(&format!("/{number}<Enter>"));
+            let lines = window.lines();
+            let line = lines.iter().find(|line| line.contains("Free")).unwrap();
+            line[line.find("Free").unwrap()..].to_owned()
+        };
+        let far = elsewhere("other/tool", 8, Standing::Open);
+        assert_eq!(
+            heading(vec![open(1).blocks_elsewhere(far)], 1),
+            "Frees nothing · 1 only waits"
+        );
+        let some = vec![
+            open(1),
+            open(2).blocked_by(&[1]),
+            open(3).blocked_by(&[1]),
+            open(4).sub_of(3),
+            closed(5).blocked_by(&[1]),
+        ];
+        assert_eq!(heading(some, 1), "Frees 1 · 1 only waits · 1 closed");
+        let over = vec![
+            closed(1),
+            open(2).blocked_by(&[1]),
+            closed(3).blocked_by(&[1]),
+        ];
+        assert_eq!(heading(over, 1), "Freed 2 · 1 closed");
+    }
+
+    #[test]
+    fn the_title_in_the_centre_has_three_lines_in_every_window() {
+        let title = "Say which file is damaged and where, with the line";
+        for (columns, rows) in [(60, 16), (80, 24), (120, 36)] {
+            let made = vec![open(1).title(title).sub_of(2).text("#3"), open(2), open(3)];
+            let mut window = Window::with(as_sent(made), columns, rows);
+            window.press("/1<Enter>");
+            let inside: Vec<String> = window
+                .lines()
+                .iter()
+                .filter_map(|line| line.split('┃').nth(1).map(|text| text.trim().to_owned()))
+                .collect();
+            assert_eq!(inside.len(), 4, "{}", window.text());
+            assert_eq!(inside[1..].join(" ").trim(), title);
+        }
+    }
+
+    #[test]
+    fn a_container_elsewhere_keeps_the_reason_it_was_closed_for() {
+        let container = elsewhere("other/repo", 5, Standing::Closed(Reason::NotPlanned));
+        let made = vec![open(1).sub_of_elsewhere(container)];
+        let mut window = Window::with(as_sent(made), 120, 36);
+        window.shows("part of ✗ other/repo#5");
+        window.press("<Enter>");
+        window.shows("part of ✗ other/repo#5");
+        window.shows("✗ other/repo#5 Ticket 5");
+    }
+
+    #[test]
     fn sub_tickets_elsewhere_are_a_count() {
         let mut window = Window::with(sent(), 120, 36);
         window.press("/53<Enter>");
@@ -916,9 +974,9 @@ mod keys {
             browse(11),
         ];
         assert_eq!(window.wishes, expected);
-        window.news(News::NoBrowser(
+        window.news(News::Browsed(Err(
             "https://github.com/owner/repo/issues/11".into(),
-        ));
+        )));
         assert!(
             window
                 .bottom()
@@ -1236,7 +1294,7 @@ mod starting {
         let saved = crate::loading::saved::Saved::new(Some(folder), REPO);
         let sent = as_sent(vec![open(5)]);
         saved
-            .write(&mark_at(NOW - 60), ClosedTickets::All, &sent)
+            .write(&times_at(NOW - 60), ClosedTickets::All, &sent)
             .unwrap();
         let content = saved.read(std::time::SystemTime::now());
         let mut app = App::new(REPO, content, Look::new(false));
@@ -1253,11 +1311,11 @@ mod starting {
         let wish = app.news(News::Refreshed {
             open,
             changed: vec![],
-            mark: mark_at(NOW),
+            times: times_at(NOW),
         });
         assert_eq!(
             (app.flow.chosen(), wish),
-            (Some(6), Some(Wish::Keep(mark_at(NOW))))
+            (Some(6), Some(Wish::Keep(times_at(NOW))))
         );
     }
 }

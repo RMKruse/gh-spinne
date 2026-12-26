@@ -103,3 +103,32 @@ impl Problem {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The failures before `gh` is asked for anything. Those of `gh` are checked with its answers.
+    #[test]
+    fn every_failure_at_the_start_has_its_text_and_code() {
+        for (problem, text) in [
+            (
+                Problem::NotAClone,
+                "This folder is not a git repository.\n\
+                 Change to a clone of a GitHub repository and start again.",
+            ),
+            (
+                Problem::NoRemoteOnGitHub,
+                "No remote of this clone points to github.com.\n\
+                 Version 1 works with github.com only. git remote -v lists the remotes.",
+            ),
+            (
+                Problem::GitMissing,
+                "git was not found.\nInstall it from https://git-scm.com",
+            ),
+            (Problem::NoTerminal, "gh spinne needs a terminal."),
+        ] {
+            assert_eq!((problem.long().as_str(), problem.exit_code()), (text, 1));
+        }
+    }
+}

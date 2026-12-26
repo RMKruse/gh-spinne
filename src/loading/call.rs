@@ -27,12 +27,17 @@ pub fn gh() -> Command {
 
 /// Sends a query with its variables. Longer than `wait` without an answer counts as no network.
 pub fn graphql(repo: &str, input: &str, wait: Duration) -> Result<Answer, Problem> {
+    let mut gh = gh();
+    gh.args(["api", "graphql", "--hostname", "github.com", "--input", "-"]);
+    ask(gh, repo, input, wait)
+}
+
+fn ask(mut program: Command, repo: &str, input: &str, wait: Duration) -> Result<Answer, Problem> {
     let other = |error: std::io::Error| Problem::Other {
         repo: repo.into(),
         message: error.to_string(),
     };
-    let mut child = gh()
-        .args(["api", "graphql", "--hostname", "github.com", "--input", "-"])
+    let mut child = program
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -85,4 +90,42 @@ fn read_all(from: &mut impl Read) -> String {
     let mut bytes = vec![];
     let _ = from.read_to_end(&mut bytes);
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    fn shell(script: &str, wait: Duration) -> Result<Answer, Problem> {
+        let mut shell = Command::new("sh");
+        shell.args(["-c", script]);
+        ask(shell, "owner/repo", "the query", wait)
+    }
+
+    #[test]
+    fn the_answer_has_both_outputs_and_the_code() {
+        let answer = shell("cat; echo why >&2; exit 4", Duration::from_secs(20)).unwrap();
+        assert_eq!(
+            (answer.output.as_str(), answer.error.as_str()),
+            ("the query", "why\n")
+        );
+        assert_eq!(answer.code, Some(4));
+    }
+
+    #[test]
+    fn no_answer_for_too_long_is_no_network_and_stops_the_program() {
+        let start = Instant::now();
+        let answer = shell("exec sleep 60", Duration::from_millis(100));
+        assert_eq!(
+            answer.unwrap_err(),
+            Problem::NoNetwork {
+                repo: "owner/repo".into()
+            }
+        );
+        assert!(
+            start.elapsed() < Duration::from_secs(30),
+            "it waited for the end"
+        );
+    }
 }

@@ -15,16 +15,13 @@ mod tests;
 use crate::problem::Problem;
 use crate::tickets::{Name, Ticket, Tickets};
 use github::{AllClosed, GitHub, Open};
-use saved::{Content, Mark, Saved};
+use saved::{Content, Saved, Times};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
-/// Without a new page for this long, there is no network.
-pub const PATIENCE: Duration = Duration::from_secs(30);
-
 /// How often the tool refreshes on its own.
-pub const EVERY: Duration = Duration::from_secs(5 * 60);
+const EVERY: Duration = Duration::from_secs(5 * 60);
 
 /// With more open tickets than this, it refreshes only at the start and on demand.
 const MOST_OPEN: usize = 1_000;
@@ -45,17 +42,17 @@ pub enum News {
     /// All open tickets, at the very first start.
     Open {
         open: Open,
-        mark: Mark,
+        times: Times,
     },
     AllClosed {
         closed: AllClosed,
-        mark: Mark,
+        times: Times,
     },
     /// All open tickets, and the closed ones that changed.
     Refreshed {
         open: Open,
         changed: Vec<Ticket>,
-        mark: Mark,
+        times: Times,
     },
     Failed(Problem),
     /// The closed tickets could not be loaded. The next refresh tries again.
@@ -65,8 +62,8 @@ pub enum News {
     /// The number that was asked for is no ticket.
     NoTicket(u64),
     OneFailed(u64, Problem),
-    /// The address of a ticket for which no browser opened.
-    NoBrowser(String),
+    /// A ticket was handed to the browser. If none opened, this is the address of the ticket.
+    Browsed(Result<(), String>),
 }
 
 type Send = Box<dyn Fn(News) + std::marker::Send + Sync>;
@@ -79,7 +76,6 @@ pub struct Setup {
     pub send: Send,
     /// The time in seconds.
     pub now: Now,
-    pub every: Duration,
 }
 
 pub struct Loading {
@@ -103,17 +99,21 @@ struct State {
     last_refresh: Instant,
     open: usize,
     /// What the main loop has taken in.
-    mark: Mark,
+    times: Times,
 }
 
 impl Loading {
     /// Returns the saved tickets at once, if there are any, and gets the current ones.
     pub fn start(setup: Setup) -> (Self, Option<Content>) {
+        Self::start_with(setup, EVERY)
+    }
+
+    fn start_with(setup: Setup, every: Duration) -> (Self, Option<Content>) {
         let now = (setup.now)();
         let saved = setup.saved.read(SystemTime::now());
-        let mark = saved
+        let times = saved
             .as_ref()
-            .map(|saved| saved.mark.clone())
+            .map(|saved| saved.times.clone())
             .unwrap_or_default();
         let shared = Arc::new(Shared {
             repo: setup.repo,
@@ -124,15 +124,15 @@ impl Loading {
             state: Mutex::new(State {
                 is_refreshing: false,
                 is_loading_closed: false,
-                needs_closed: mark.full_at.is_none_or(|at| now - at > FULL_LOAD_AFTER),
+                needs_closed: times.full_at.is_none_or(|at| now - at > FULL_LOAD_AFTER),
                 last_refresh: Instant::now(),
-                open: 0,
-                mark,
+                open: saved.as_ref().map_or(0, Content::open),
+                times,
             }),
         });
         shared.refresh(saved.is_none());
         let timer = shared.clone();
-        thread::spawn(move || timer.refresh_every(setup.every));
+        thread::spawn(move || timer.refresh_every(every));
         (Loading { shared }, saved)
     }
 
@@ -163,24 +163,27 @@ impl Loading {
             .unwrap_or_else(|| shared.repo.clone());
         let number = name.number;
         thread::spawn(move || {
-            if !call::browse(&repo, number) {
-                (shared.send)(News::NoBrowser(address));
-            }
+            let has_opened = call::browse(&repo, number);
+            (shared.send)(News::Browsed(has_opened.then_some(()).ok_or(address)));
         });
     }
 
-    /// The main loop has taken in what came with this mark. Saves the tickets.
-    pub fn keep(&self, mark: &Mark, tickets: &Tickets) {
+    /// The main loop has taken in what came with this times. Saves the tickets.
+    pub fn keep(&self, times: &Times, tickets: &Tickets) {
         let mut state = self.shared.state();
-        let known = &mut state.mark;
-        known.refreshed_at = known.refreshed_at.max(mark.refreshed_at);
-        known.full_at = known.full_at.max(mark.full_at);
-        known.seen = known.seen.take().max(mark.seen.clone());
+        let known = &mut state.times;
+        known.refreshed_at = known.refreshed_at.max(times.refreshed_at);
+        known.full_at = known.full_at.max(times.full_at);
+        known.seen = known.seen.take().max(times.seen.clone());
+        if state.times.refreshed_at.is_none() {
+            // Without the open tickets, the next start would take the closed ones for everything.
+            return;
+        }
         // Without a saved file the next start takes a little longer. That is no reason to stop.
         let _ = self
             .shared
             .saved
-            .write(&state.mark, tickets.closed(), tickets.all());
+            .write(&state.times, tickets.closed(), tickets.all());
     }
 }
 
@@ -212,7 +215,7 @@ impl Shared {
         state.is_refreshing = true;
         state.last_refresh = Instant::now();
         (self.send)(News::Refreshing);
-        let seen = state.mark.seen.clone();
+        let seen = state.times.seen.clone();
         let shared = self.clone();
         thread::spawn(move || shared.get_open(is_first, seen));
         if state.needs_closed && !state.is_loading_closed {
@@ -246,19 +249,19 @@ impl Shared {
                     .map(|ticket| &ticket.updated_at)
                     .max()
                     .cloned();
-                let mark = Mark {
-                    refreshed_at: (self.now)(),
+                let times = Times {
+                    refreshed_at: Some((self.now)()),
                     full_at: None,
                     seen: seen.as_ref().and(newest),
                 };
                 self.state().open = open.tickets.len();
                 if is_first {
-                    News::Open { open, mark }
+                    News::Open { open, times }
                 } else {
                     News::Refreshed {
                         open,
                         changed,
-                        mark,
+                        times,
                     }
                 }
             });
@@ -273,12 +276,12 @@ impl Shared {
         let news = match self.github.all_closed() {
             Ok(closed) => {
                 self.state().needs_closed = false;
-                let mark = Mark {
-                    refreshed_at: 0,
+                let times = Times {
+                    refreshed_at: None,
                     full_at: Some((self.now)()),
                     seen: Some(closed.seen.clone()),
                 };
-                News::AllClosed { closed, mark }
+                News::AllClosed { closed, times }
             }
             Err(problem) if problem.loses_repository() => self.lose(problem),
             Err(problem) => News::ClosedFailed(problem),

@@ -115,7 +115,10 @@ esac
 
     impl Terminal {
         fn start(name: &str, environment: &[(&str, &str)]) -> Self {
-            let folder = folder(name);
+            Self::start_in(folder(name), environment)
+        }
+
+        fn start_in(folder: PathBuf, environment: &[(&str, &str)]) -> Self {
             let gh = folder.join("gh");
             fs::write(&gh, GH).unwrap();
             fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).unwrap();
@@ -180,6 +183,15 @@ esac
             self.keys.flush().unwrap();
         }
 
+        /// Waits for the end of a start that never got as far as a picture.
+        fn end_without_picture(mut self) -> String {
+            self.wait_for("the-end");
+            drop(self.keys);
+            self.script.wait().unwrap();
+            assert!(!self.text.contains("\x1b[?1049h"), "there was a picture");
+            self.text.replace("\r\n", "\n")
+        }
+
         /// Waits for the end and returns what came after the picture was gone.
         fn end(mut self) -> String {
             self.wait_for("the-end");
@@ -224,5 +236,57 @@ esac
         let after = Terminal::start("missing", &[("GH_PATH", "/nowhere/gh")]).end();
         assert!(after.contains("gh was not found."), "{after}");
         assert!(after.contains("code=1"), "{after}");
+    }
+
+    /// An empty `GH_REPO` counts as none, so the folder decides.
+    #[test]
+    fn a_folder_without_a_usable_clone_is_explained() {
+        let start = |folder| Terminal::start_in(folder, &[("GH_REPO", "")]).end_without_picture();
+        let text = start(folder("no-clone"));
+        assert!(
+            text.contains("This folder is not a git repository.\nChange to a clone"),
+            "{text}"
+        );
+        assert!(text.contains("code=1"), "{text}");
+
+        let clone = folder("elsewhere");
+        for arguments in [
+            &["init", "-q"][..],
+            &["remote", "add", "origin", "https://gitlab.com/me/tool.git"],
+        ] {
+            let git = Command::new("git")
+                .args(arguments)
+                .current_dir(&clone)
+                .status();
+            assert!(git.unwrap().success());
+        }
+        let text = start(clone);
+        assert!(
+            text.contains("No remote of this clone points to github.com.\n"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_missing_git_is_explained() {
+        let folder = folder("no-git");
+        // A search path with everything the shell around the program needs, but without git.
+        let programs = folder.join("programs");
+        fs::create_dir(&programs).unwrap();
+        for name in ["sh", "stty", "script"] {
+            let places = env::split_paths(&env::var_os("PATH").unwrap()).collect::<Vec<_>>();
+            let found = places
+                .iter()
+                .map(|place| place.join(name))
+                .find(|path| path.exists());
+            std::os::unix::fs::symlink(found.expect(name), programs.join(name)).unwrap();
+        }
+        let environment = [("GH_REPO", ""), ("PATH", programs.to_str().unwrap())];
+        let text = Terminal::start_in(folder, &environment).end_without_picture();
+        assert!(
+            text.contains("git was not found.\nInstall it from https://git-scm.com"),
+            "{text}"
+        );
+        assert!(text.contains("code=1"), "{text}");
     }
 }

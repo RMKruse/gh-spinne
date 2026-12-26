@@ -1,7 +1,7 @@
 //! Asks GitHub for tickets and turns the answers into the tool's own ones. No other module sees
 //! GitHub's names, pages or gaps.
 
-use super::call::Answer;
+use super::call::{self, Answer};
 use crate::problem::Problem;
 use crate::tickets::{Link, Name, Reason, Standing, SubTickets, Ticket};
 use serde::Deserialize;
@@ -9,6 +9,10 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::thread;
+use std::time::Duration;
+
+/// Without a new page for this long, there is no network.
+pub const PATIENCE: Duration = Duration::from_secs(30);
 
 /// Of more closed tickets than this, only the most recently changed ones are loaded.
 const MOST_CLOSED: usize = 5_000;
@@ -95,6 +99,12 @@ pub struct AllClosed {
 }
 
 impl GitHub {
+    /// Asks through `gh`.
+    pub fn through_gh(repo: &str) -> Self {
+        let asked = repo.to_owned();
+        Self::new(repo, move |input| call::graphql(&asked, input, PATIENCE))
+    }
+
     /// `call` hands a query to `gh` and returns what it says.
     pub fn new(
         repo: &str,
@@ -171,8 +181,7 @@ impl GitHub {
         let answer = self.ask(&[ONE, TICKET, REF], variables);
         let repository: Repository = match answer {
             Ok(data) => self.repository(data)?,
-            Err(Failure::TooExpensive(message)) => return Err(self.other(message)),
-            Err(Failure::Problem(problem)) => return Err(problem),
+            Err(failure) => return Err(self.problem(failure)),
         };
         let repo = repository.name_with_owner;
         match repository.issue {
@@ -199,6 +208,14 @@ impl GitHub {
         }
     }
 
+    /// A failure that cannot be helped by asking for less.
+    fn problem(&self, failure: Failure) -> Problem {
+        match failure {
+            Failure::TooExpensive(message) => self.other(message),
+            Failure::Problem(problem) => problem,
+        }
+    }
+
     /// Asks for the rest of lists that were cut off.
     fn complete(&self, mut issue: Issue) -> Result<Issue, Problem> {
         while issue.blocked_by.is_cut_off() || issue.blocking.is_cut_off() {
@@ -211,8 +228,7 @@ impl GitHub {
             });
             let rest: Rest = match self.ask(&[REST, REF], variables) {
                 Ok(data) => self.read(data)?,
-                Err(Failure::TooExpensive(message)) => return Err(self.other(message)),
-                Err(Failure::Problem(problem)) => return Err(problem),
+                Err(failure) => return Err(self.problem(failure)),
             };
             let node = rest.node.unwrap_or_default();
             issue.blocked_by.append(node.blocked_by);
@@ -359,8 +375,7 @@ impl<'a> Walk<'a> {
                 Ok(data) => break data,
                 // The page has holes. The same place again, with fewer tickets.
                 Err(Failure::TooExpensive(_)) if self.size > 25 => self.size /= 2,
-                Err(Failure::TooExpensive(message)) => return Err(github.other(message)),
-                Err(Failure::Problem(problem)) => return Err(problem),
+                Err(failure) => return Err(github.problem(failure)),
             }
         };
         let repository = github.repository(data)?;
