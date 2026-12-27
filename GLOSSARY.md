@@ -78,6 +78,10 @@ _Avoid_: Timeline, roadmap, graph
 The view that puts one chosen ticket in the centre with its linked tickets around it.
 _Avoid_: Network, graph, spider view
 
+**Graph**:
+The view that shows all tickets at once as dots, placed by how they are linked.
+_Avoid_: Overview, network, constellation, map
+
 **Limit**:
 Labels, a milestone or both that a ticket itself must have to be listed in the Flow. It never changes what a ticket frees.
 _Avoid_: Filter, scope, narrowing
