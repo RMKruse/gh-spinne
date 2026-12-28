@@ -18,6 +18,10 @@ _Avoid_: Epic, umbrella, parent
 A container labelled `wayfinder:map`, whose sub-tickets are decisions on the way to one destination.
 _Avoid_: Roadmap, plan
 
+**Loose ticket**:
+A ticket with no dependency, Container or sub-ticket in this repository. Text links do not count.
+_Avoid_: Orphan, isolated ticket, single
+
 ### Links
 
 **Dependency**:
