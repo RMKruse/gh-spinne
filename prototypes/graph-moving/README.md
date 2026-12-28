@@ -4,6 +4,8 @@
 
 Run it from this folder with `cargo run`. The tickets are a snapshot of four repositories from 2026-12-28. It never writes anything.
 
+**Result:** variant A, Compass, with the settings it starts with. See the [decision](https://github.com/RMKruse/gh-spinne/issues/24). The check by hand is [a ticket of its own](https://github.com/RMKruse/gh-spinne/issues/28).
+
 ## Three variants (`Tab`, or `1` `2` `3`)
 
 | | A Compass | B Walk | C Crosshair |
