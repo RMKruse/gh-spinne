@@ -26,7 +26,7 @@ pub const SWITCHES: [(char, &str, &[&str]); 15] = [
     ('n', "names", &["A numbers, B C titles", "numbers", "titles", "none"]),
     ('h', "links at hubs", &["long (2.5)", "longer (1.5)", "less long (4)", "equal"]),
     ('m', "turned by", &["age", "largest hub", "outliers", "two largest hubs"]),
-    ('f', "small groups", &["around the largest", "in rows, oldest first"]),
+    ('f', "small groups", &["in rows if there is height", "around the largest"]),
     ('e', "after a change", &["afresh", "from earlier positions"]),
     ('z', "window", &["whole", "120x36", "100x24", "80x24"]),
 ];
@@ -53,7 +53,7 @@ impl App {
     fn new() -> App { let model = Model::load(0); App { variant: 0, repo: 0, set: [0; 15], upto: model.tickets.len(), model, chosen: None, scene: Scene::default(), made_for: None, detail: true, moved: None, bare: false, bar: true, keep: false } }
     pub fn is(&self, key: char) -> usize { self.set[SWITCHES.iter().position(|s| s.0 == key).unwrap()] }
     pub fn numbers(&self) -> Vec<u32> { self.model.tickets.keys().take(self.upto).copied().collect() }
-    pub fn how(&self) -> How { How { hub: [2.5, 1.5, 4.0, 0.0][self.is('h')], turn: [Turn::Older, Turn::Hub, Turn::Skew, Turn::HubAxis][self.is('m')], rows: self.is('f') == 1, loose_rows: self.is('u') == 0 } }
+    pub fn how(&self) -> How { How { hub: [2.5, 1.5, 4.0, 0.0][self.is('h')], turn: [Turn::Older, Turn::Hub, Turn::Skew, Turn::HubAxis][self.is('m')], rows: self.is('f') == 0, loose_rows: self.is('u') == 0 } }
 
     /// Works out the picture for a window of this size.
     pub fn make(&mut self, w: i32, h: i32) {
@@ -101,7 +101,7 @@ impl App {
             g.edges = edges.iter().map(|e| (ix[&e.0], ix[&e.1])).collect(); s.groups = g.groups().0.len();
             let prev = if self.keep { old.pic.as_ref() } else { None };
             s.pic = compose(&g, w, h, self.how(), prev);
-            if s.pic.is_some() { if names < wish && self.variant > 0 { s.note = ["no room for names", "no room for titles, only numbers"][names].into() } if gap == 1 { s.note += ", dots closer together" } break }
+            if let Some(p) = &s.pic { if !p.rows && self.is('f') == 0 { s.note = "window too low for rows, small groups around the largest".into() } if names < wish && self.variant > 0 { s.note += ["no room for names", "no room for titles, only numbers"][names].into() } if gap == 1 { s.note += ", dots closer together" } break }
         }
         if let Some(pic) = &s.pic {
             for u in &s.units { let Some(&c) = pic.cell.get(&u.lead) else { continue };
@@ -182,19 +182,19 @@ fn main() -> std::io::Result<()> {
 fn measure() {
     let far = |a: Cell, b: Cell| { let (x, y) = (a.0 - b.0, 2 * (a.1 - b.1)); x * x + y * y };
     println!("## What stands in the picture\n");
-    for (w, h) in [(120u16, 36u16), (100, 24), (80, 24)] { for repo in 0..3 { for v in 0..3 {
+    for (w, h) in [(120u16, 36u16), (100, 24), (80, 24)] { for repo in 0..3 { for (v, sw) in [(0, ""), (0, "f"), (1, ""), (2, "")] {
         let mut a = App::new(); while a.repo != repo { a.key(KeyCode::Char('r')); } a.variant = v;
-        let b = keys(&mut a, w, h, ""); let s = &a.scene; let Some(pic) = &s.pic else { println!("{w}x{h} {:<12} {} does not fit", REPOS[repo].0, VARIANTS[v]); continue };
+        let b = keys(&mut a, w, h, sw); let s = &a.scene; let Some(pic) = &s.pic else { println!("{w}x{h} {:<12} {} does not fit", REPOS[repo].0, VARIANTS[v]); continue };
         let line = b.content.iter().filter(|c| c.symbol().chars().next().is_some_and(|c| ('\u{2801}'..='\u{28ff}').contains(&c))).count();
         // of the tickets nearest to a sub-ticket, how many belong to the same Container (as many as it has sub-tickets, at most 5)
         let (mut own, mut all) = (0, 0);
         if v < 2 { for (n, c) in &s.at { let Some(p) = a.model.tickets[n].parent else { continue }; let sib = a.model.subs(p); if sib.len() < 4 { continue }
             let mut o: Vec<(i32, u32)> = s.at.iter().filter(|(m, _)| *m != n).map(|(m, d)| (far(*c, *d), *m)).collect(); o.sort(); let k = sib.len().min(5);
             all += k; own += o.iter().take(k).filter(|(_, m)| *m == p || sib.contains(m)).count(); } }
-        println!("{w}x{h} {:<12} {:<9} {:>3} dots, {:>2} groups, {:>4.1} columns per link, {:>4} of {} cells are line, nearest five from the same Container {} {}", REPOS[repo].0, VARIANTS[v], s.at.len(), s.groups, pic.scale, line, pic.w * pic.h, if all > 0 { format!("{:.0} %", 100.0 * own as f64 / all as f64) } else { "-".into() }, s.note);
+        println!("{w}x{h} {:<12} {:<9} {:<11} {:>3} dots, {:>2} groups, {:>4.1} columns per link, {:>4} of {} cells are line, nearest five from the same Container {} {}", REPOS[repo].0, VARIANTS[v], if sw == "f" || !pic.rows { "around" } else { "rows" }, s.at.len(), s.groups, pic.scale, line, pic.w * pic.h, if all > 0 { format!("{:.0} %", 100.0 * own as f64 / all as f64) } else { "-".into() }, s.note);
     } } }
     println!("\n## The last 30 tickets, one by one: dots that move more than two cells, on average (worst), variant A at 120x36\n");
-    let cases = [("turned by age", ""), ("by the largest hub", "m"), ("by outliers", "mm"), ("by the two largest hubs", "mmm"), ("age, small groups in rows", "f"), ("largest hub, rows", "mf"), ("two largest hubs, rows", "mmmf"), ("outliers, rows", "mmf"), ("from earlier positions", "e"), ("links equal", "hhh"), ("links longer (1.5)", "h"), ("links less long (4)", "hh")];
+    let cases = [("as decided (age, rows)", ""), ("largest hub, rows", "m"), ("outliers, rows", "mm"), ("two largest hubs, rows", "mmm"), ("age, around the largest", "f"), ("largest hub, around", "mf"), ("outliers, around", "mmf"), ("two largest hubs, around", "mmmf"), ("from earlier positions, rows", "e"), ("from earlier, around", "ef")];
     println!("{:<28} {:^32} | {:^32} | {:^32}", "", VARIANTS[0], VARIANTS[1], VARIANTS[2]);
     let lines: Vec<String> = std::thread::scope(|t| { let runs: Vec<_> = cases.map(|(name, sw)| t.spawn(move || {
         let mut l = format!("{name:<28}");

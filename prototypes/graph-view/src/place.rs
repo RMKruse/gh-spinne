@@ -131,7 +131,8 @@ fn turn(g: &Graph, adj: &[Vec<usize>], p: &mut [P], rule: Turn) {
 #[derive(Clone, Default)]
 pub struct Picture { pub w: i32, pub h: i32, pub scale: f64, /// top left cell of every node
     pub cell: BTreeMap<u32, Cell>, pub pos: BTreeMap<u32, P>, /// first row of the loose tickets
-    pub loose_from: i32 }
+    pub loose_from: i32, /// small groups stand in rows
+    pub rows: bool }
 
 pub fn line(a: Cell, b: Cell) -> Vec<Cell> {
     let n = (a.0 - b.0).abs().max((a.1 - b.1).abs()); if n == 0 { return vec![a] }
@@ -176,19 +177,25 @@ pub fn compose(g: &Graph, w: i32, h: i32, how: How, prev: Option<&Picture>) -> O
         let p = group(s, how, from); for (n, q) in s.nodes.iter().zip(&p) { pos.insert(n.key, *q); } places.push(p);
     }
     let per = (w / 2).max(1); let rows = if !how.loose_rows || loose.is_empty() { (!loose.is_empty()) as i32 } else { (loose.len() as i32 + per - 1) / per + 1 };
-    let hh = h - rows; let mut s = prev.map_or(16.0, |p| (p.scale * 1.1).min(16.0));
+    let hh = h - rows;
+    // rows cost height: in a low window they would squeeze the largest group into a lump
+    for how in [How { rows: how.rows && h >= TALL, ..how }, How { rows: false, ..how }] {
+    let mut s = prev.map_or(16.0, |p| (p.scale * 1.1).min(16.0));
     while s > 0.2 && hh > 0 {
         let shapes: Vec<Shape> = subs.iter().zip(&places).map(|(g, p)| shape(g, p, s)).collect();
         if let Some(cell) = pack(&shapes, w, hh, how, prev) {
-            let mut pic = Picture { w, h, scale: s, cell, pos, loose_from: h - rows };
+            let mut pic = Picture { w, h, scale: s, cell, pos, loose_from: h - rows, rows: how.rows };
             for (k, &i) in loose.iter().enumerate() { let k = k as i32; if how.loose_rows { pic.cell.insert(g.nodes[i].key, (2 * (k % per), h - rows + 1 + k / per)); } }
             return Some(pic);
         }
         s *= 0.95;
     }
+    }
     None
 }
 const SMALL: usize = 9;
+/// Rows of the picture from which on small groups stand in rows. A guess between the 17 and 25 that were tried.
+const TALL: i32 = 20;
 fn pack(shapes: &[Shape], w: i32, h: i32, how: How, prev: Option<&Picture>) -> Option<BTreeMap<u32, Cell>> {
     let mut cell = BTreeMap::new(); let mut h = h; let mut big: Vec<&Shape> = shapes.iter().collect();
     if how.rows && shapes.len() > 1 {

@@ -4,7 +4,7 @@
 
 Run it from this folder with `cargo run`. The tickets are a snapshot of four repositories from 2026-12-28 (`data/fetch.sh` takes a new one). It never writes anything.
 
-**Result:** none yet, it waits for a reaction.
+**Result:** variant A, Stars, with the settings it starts with. See the [decision](https://github.com/RMKruse/gh-spinne/issues/22).
 
 ## Three variants (`Tab`, or `1` `2` `3`)
 
@@ -35,20 +35,22 @@ A capital letter goes backwards.
 | `t` | Text links: off, more lines, or do they move the dots? |
 | `n` | Numbers or titles in the picture? |
 | `h` | How long are links at hubs? |
-| `m` `f` | What keeps the picture from jumping: a rule against mirror images, or fixed rows for small groups? |
+| `m` `f` | What keeps the picture from jumping: a rule against mirror images, or small groups in rows? Rows appear only in windows with enough height. |
 | `e` | After a change: afresh, or from the earlier positions? For [Keeping the picture steady when tickets change](https://github.com/RMKruse/gh-spinne/issues/23) |
 
 ## Measured
 
 `cargo run -- measure`, variant by variant. "Same Container" says how many of the five nearest dots of a sub-ticket belong to its Container (Containers with four or more).
 
-| | A Stars | B Islands |
-| --- | ---: | ---: |
-| `vennabers`, same Container at 120 x 36 / 80 x 24 | 68 % / 74 % | 97 % / 93 % |
-| `mltpy`, same Container at 120 x 36 / 80 x 24 | 85 % / 89 % | 96 % / 97 % |
+| | A, small groups in rows | A, around the largest | B Islands |
+| --- | ---: | ---: | ---: |
+| `vennabers`, same Container at 120 x 36 | 77 % | 68 % | 97 % |
+| `mltpy`, same Container at 120 x 36 | 92 % | 85 % | 96 % |
+| `vennabers`, columns per link at 120 x 36 | 3.1 | 4.2 | |
+| `mltpy`, columns per link at 120 x 36 | 2.0 | 2.8 | |
 
 - **Everything fits** at 120 x 36, 100 x 24 and 80 x 24, in all three variants and test repositories. In the two smaller windows B shows numbers instead of titles for `vennabers` and `mltpy`, and C does for `mltpy`.
-- **Dotted lines** touch 370 cells beside the 294 dots of `mltpy`, solid ones 495.
+- **Small groups in rows cost height.** The largest group gets about a quarter smaller at 120 x 36. When rows were forced at 100 x 24, only 6 line cells of `mltpy` were left instead of 104, and at 80 x 24 it did not fit. So below 20 rows of picture the small groups go around the largest one. 20 is a guess between the 17 and 25 rows that were tried.
 - **Two sizes fit into one cell, not three.** `◉` and `●` look the same. Discs of 3 and 15 cells make hubs stand out.
 - **`◇` needs no size** if implied links are left out: then no open ticket that you could pretend closed has more than 8 links.
 - **Text links as lines** cover the lower half of `vennabers`, because half of the 160 lead to loose tickets. If they move the dots, almost everything becomes one group.
@@ -57,11 +59,10 @@ Dots that move more than two cells when one ticket is added, over the last 30 ti
 
 | Variant A | `vennabers` | `mltpy` | `GraphNAMLSS` |
 | --- | ---: | ---: | ---: |
-| Afresh | 25 % (77) | 11 % (86) | 16 % (41) |
-| Best rule against mirror images alone | 20 % (77) | 9 % (78) | 14 % (34) |
-| Small groups in rows, oldest first | 9 % (50) | 10 % (63) | 16 % (41) |
-| From the earlier positions | 2 % (13) | 1 % (11) | 2 % (18) |
-
-In B it is 4 %, 18 % and 0 % afresh. Small groups in rows do not always fit there for `mltpy`.
+| **Afresh, small groups in rows, oldest first** | 9 % (50) | 10 % (63) | 16 % (41) |
+| Afresh, small groups around the largest | 25 % (77) | 11 % (86) | 16 % (41) |
+| The same with the best rule against mirror images | 20 % (77) | 9 % (78) | 14 % (34) |
+| From the earlier positions, rows | 1 % (18) | 4 % (16) | 2 % (18) |
+| From the earlier positions, around the largest | 2 % (13) | 1 % (11) | 2 % (18) |
 
 480 random key sequences at random window sizes ran without a crash (`cargo run -- fuzz`). For a text snapshot: `cargo run -- snap 120x36 'r=.'`, where `=` is Tab and `<` `>` `^` `v` are the arrows.
