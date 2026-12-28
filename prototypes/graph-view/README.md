@@ -66,3 +66,13 @@ Dots that move more than two cells when one ticket is added, over the last 30 ti
 | From the earlier positions, around the largest | 2 % (13) | 1 % (11) | 2 % (18) |
 
 480 random key sequences at random window sizes ran without a crash (`cargo run -- fuzz`). For a text snapshot: `cargo run -- snap 120x36 'r=.'`, where `=` is Tab and `<` `>` `^` `v` are the arrows.
+
+## Replay of the real history
+
+`cargo run --release -- replay`, for [Keeping the picture steady when tickets change](https://github.com/RMKruse/gh-spinne/issues/23). It takes about 2 seconds and prints the numbers behind the decision there: the same tickets always give the same picture, made afresh.
+
+- **Data:** `data/history` holds when each ticket was created and each link added or removed, from 2026-12-28. `data/fetch-history.sh` fetches it again.
+- **Steps:** all changes within 5 minutes count as one refresh, and each day as one session. Moves count from 20 tickets on.
+- **Rules compared:** always afresh, always continued from the last picture, and afresh each day but continued within it. "Frozen" also keeps groups exactly as they are if none of their tickets and links changed, which made next to no difference.
+- **"Same data, afresh"** says how far the last picture of a day is from a fresh one of the same tickets, so what a restart would move.
+- **Simplified:** which links are implied, and so the size of a dot, is taken from today's tickets.

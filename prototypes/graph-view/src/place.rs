@@ -169,12 +169,16 @@ fn shape(g: &Graph, p: &[P], s: f64) -> Shape {
     Shape { keys: g.nodes.iter().map(|n| n.key).collect(), cells, ink, lo: (x0, y0), hi: (x1, y1), tickets: g.nodes.len() }
 }
 /// Places every group on its own, then packs them at the largest scale that fits.
-pub fn compose(g: &Graph, w: i32, h: i32, how: How, prev: Option<&Picture>) -> Option<Picture> {
+pub fn compose(g: &Graph, w: i32, h: i32, how: How, prev: Option<&Picture>) -> Option<Picture> { compose2(g, w, h, how, prev, None) }
+pub type Keyed = BTreeSet<(u32, u32)>;
+pub fn compose2(g: &Graph, w: i32, h: i32, how: How, prev: Option<&Picture>, before: Option<&Keyed>) -> Option<Picture> {
     let (gs, loose) = g.groups(); let subs: Vec<Graph> = gs.iter().map(|c| g.sub(c)).collect();
     let mut places: Vec<Vec<P>> = vec![]; let mut pos = BTreeMap::new();
     for s in &subs {
         let from: Option<Vec<Option<P>>> = prev.map(|q| s.nodes.iter().map(|n| q.pos.get(&n.key).copied()).collect()).filter(|f: &Vec<Option<P>>| f.iter().any(|x| x.is_some()));
-        let p = group(s, how, from); for (n, q) in s.nodes.iter().zip(&p) { pos.insert(n.key, *q); } places.push(p);
+        let now: Keyed = s.edges.iter().map(|e| (s.nodes[e.0].key, s.nodes[e.1].key)).collect(); let ks: BTreeSet<u32> = s.nodes.iter().map(|n| n.key).collect();
+        let same = before.is_some_and(|b| now == b.iter().filter(|e| ks.contains(&e.0) || ks.contains(&e.1)).copied().collect::<Keyed>()) && from.as_ref().is_some_and(|f| f.iter().all(|x| x.is_some()));
+        let p = if same { from.unwrap().into_iter().map(|x| x.unwrap()).collect() } else { group(s, how, from) }; for (n, q) in s.nodes.iter().zip(&p) { pos.insert(n.key, *q); } places.push(p);
     }
     let per = (w / 2).max(1); let rows = if !how.loose_rows || loose.is_empty() { (!loose.is_empty()) as i32 } else { (loose.len() as i32 + per - 1) / per + 1 };
     let hh = h - rows;

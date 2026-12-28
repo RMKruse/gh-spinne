@@ -7,6 +7,7 @@
 mod draw;
 mod model;
 mod place;
+mod replay;
 use model::*;
 use place::*;
 use ratatui::{Terminal, backend::TestBackend, crossterm::event::{self, Event, KeyCode, KeyEventKind}, style::{Color, Modifier}};
@@ -166,6 +167,7 @@ fn main() -> std::io::Result<()> {
                 format!("<span style='color:{f};background:{g};font-weight:{};opacity:{}'>{}</span>", if c.modifier.contains(Modifier::BOLD) { 700 } else { 400 }, if c.modifier.contains(Modifier::DIM) { 0.5 } else { 1.0 }, c.symbol()) }).collect::<String>()); }
             Ok(())
         }
+        Some("replay") => { replay::run(); Ok(()) }
         Some("measure") => { measure(); Ok(()) }
         Some("fuzz") => { // random keys at many sizes, does anything crash?
             std::thread::scope(|t| for w in 0..16u64 { t.spawn(move || { let mut z = w + 1; let mut next = move || { z ^= z << 13; z ^= z >> 7; z ^= z << 17; z };
