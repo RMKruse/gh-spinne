@@ -86,6 +86,10 @@ _Avoid_: Network, graph, spider view
 The view that shows all tickets at once as dots, placed by how they are linked.
 _Avoid_: Overview, network, constellation, map
 
+**Hub**:
+One of the twelve tickets with the most links in the Graph, counting the dependencies and sub-tickets between visible dots. A loose ticket is never a hub.
+_Avoid_: Centre, node
+
 **Limit**:
 Labels, a milestone or both that a ticket itself must have to be listed in the Flow. It never changes what a ticket frees.
 _Avoid_: Filter, scope, narrowing
