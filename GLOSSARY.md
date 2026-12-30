@@ -22,6 +22,10 @@ _Avoid_: Roadmap, plan
 A ticket with no dependency, Container or sub-ticket in this repository. Text links do not count.
 _Avoid_: Orphan, isolated ticket, single
 
+**Island**:
+Two or more tickets that hang together through dependencies or sub-tickets, with no such link to any other ticket of this repository. Text links do not count.
+_Avoid_: Group, cluster, component
+
 ### Links
 
 **Dependency**:
